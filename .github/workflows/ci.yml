@@ -51,6 +51,10 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      # Free accounts get five concurrent macOS runners. Five matrix jobs plus the scheduled
+      # full-matrix job exceed that, and on 2026-11-16 and -23 two jobs were cancelled waiting
+      # for a runner. Four at a time leaves room for the full-matrix job.
+      max-parallel: 4
       matrix:
         include:
           - label: all components
