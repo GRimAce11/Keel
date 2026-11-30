@@ -759,6 +759,40 @@ flowchart TD
 
 ---
 
+## Where it runs
+
+| | macOS | Linux, and Windows through WSL |
+|---|---|---|
+| **Reads** | iOS and Android projects | Android projects |
+| **Install** | `brew install GRimAce11/tap/keel` | `install.sh`, or the release archive |
+| **Generates** (`new`, `add`) | Xcode projects | Not available |
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/GRimAce11/Keel/main/install.sh | sh
+```
+
+`install.sh` uses Homebrew on macOS. On Linux it downloads the release archive
+for x86_64 or aarch64 (`keel-linux-<arch>.tar.gz`), checks it against the
+published SHA-256, and installs it under `~/.local` without sudo:
+`~/.local/lib/keel` holds the binary and its templates, and `~/.local/bin/keel`
+is a two-line script that runs it. `KEEL_VERSION`, `KEEL_HOME`, `KEEL_BIN_DIR`
+and `KEEL_ARCHIVE` change what and where.
+
+The Linux binary carries the Swift runtime, so no Swift is needed. It is built
+on Ubuntu 22.04 and needs glibc 2.35 or newer: Ubuntu 22.04+, Debian 12+,
+Fedora 36+, and WSL's default Ubuntu.
+
+**Why Linux reads Android only.** An iOS project is built and run on a Mac, and
+the Linux build exists for the Android developers who do not have one. So on
+Linux every command reads the Android project: in a monorepo it chooses
+`android/`, a folder holding only an Xcode project is refused with that reason,
+`--platform ios` says iOS needs macOS, and `keel new` and `keel add`, which
+write Xcode projects, are not offered. The MCP server follows the same rule.
+The analysis library itself is the same on both; the rule is the command's.
+
+`keel doctor` asks for Swift and Xcode only for an iOS project. For an Android
+project it checks git and the project, and nothing else.
+
 ## Building from source
 
 ```bash
@@ -768,9 +802,12 @@ swift build -c release
 cp .build/release/keel /usr/local/bin/
 ```
 
-Keel runs on macOS 13+, but **building** it needs Xcode 16.0 or newer, for Swift
-6.0 — which is why the Homebrew formula asks for macOS 14. The formula builds
-from source, and that build cannot happen on Ventura.
+On macOS, building needs Xcode 16.0 or newer, for Swift 6.0, which is why the
+Homebrew formula asks for macOS 14. On Linux it needs Swift 6.0 or newer from
+swift.org, or the `swift:6.1-jammy` container CI uses; add
+`--static-swift-stdlib` for a binary that runs without Swift installed. Keel's
+templates are in `.build/release/Keel_KeelKit.resources`, and must sit beside
+the binary for `keel new` (macOS only).
 
 Keel ships from its own tap rather than homebrew-core, which requires a
 self-submitted project to have 225 stars, 90 forks or 90 watchers. A tap is what
@@ -809,6 +846,7 @@ Homebrew's own policy recommends until then.
 | ✅ | `keel where` and `keel impact` | done |
 | ✅ | `keel mcp` | done |
 | ✅ | Android: Kotlin and Gradle, phase 1 | done |
+| ✅ | Linux build and binaries (Android) | done |
 | ✅ | Canonical evidence model | done |
 | ✅ | AI interprets relationships | done |
 | ✅ | Interactive architecture explorer | done |
