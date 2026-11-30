@@ -41,7 +41,8 @@ struct FilePathTests {
         #expect(relative == "/somewhere/tmp/x/App.swift")
     }
 
-    @Test("Two spellings of the same directory agree")
+    // `/tmp` is a link to `/private/tmp` on macOS only.
+    @Test("Two spellings of the same directory agree", .enabled(if: FileManager.default.fileExists(atPath: "/private/tmp")))
     func resolvesSymlinks() throws {
         // The second half. macOS symlinks /tmp to /private/tmp, and
         // `standardizedFileURL` does not resolve symlinks — so a root recorded
