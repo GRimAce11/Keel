@@ -43,25 +43,33 @@ public struct ProjectContext {
         var rules: [String] = []
         let architecture = model.architecture
 
-        if !viewModels.isEmpty, viewModels.allSatisfy({ $0.hasAttribute("MainActor") }) {
+        let android = model.platform == .android
+        if !android, !viewModels.isEmpty, viewModels.allSatisfy({ $0.hasAttribute("MainActor") }) {
             rules.append("View models are `@MainActor`.")
         }
 
-        switch architecture.observation.value {
-        case .observationMacro: rules.append("Observable state lives in `@Observable` types.")
-        case .observableObject: rules.append("Observable state lives in `ObservableObject` types.")
+        switch (architecture.observation.value, android) {
+        case (.observationMacro, false): rules.append("Observable state lives in `@Observable` types.")
+        case (.observableObject, false): rules.append("Observable state lives in `ObservableObject` types.")
+        case (.observationMacro, true): rules.append("Screen state is exposed as `StateFlow` or Compose state, not `LiveData`.")
+        case (.observableObject, true): rules.append("Screen state is exposed as `LiveData`.")
         default: break
         }
 
         // The detector already worked out which type assembles the app, from
         // what it constructs. Searching for a `*Container` again would miss a
         // root called anything else and drop the rule without saying so.
-        if case .compositionRoot = architecture.wiring.value, let root = architecture.compositionRoot {
+        let hiltModules = analysis.declaredTypes.filter { $0.hasAttribute("Module") }.map(\.name).sorted()
+        if android, !hiltModules.isEmpty {
+            let shown = hiltModules.prefix(3).map { "`\($0)`" }
+            let more = hiltModules.count > 3 ? " and \(hiltModules.count - 3) more" : ""
+            rules.append("Dependencies are provided by DI modules (\(Prose.list(Array(shown)))\(more)) and injected through constructors.")
+        } else if case .compositionRoot = architecture.wiring.value, let root = architecture.compositionRoot {
             rules.append("Dependencies are composed in `\(root)` and injected downwards.")
         }
 
         let names = Set(analysis.declaredTypes.map(\.name))
-        if names.contains("APIClientProtocol") || names.contains("APIClient") {
+        if !android, names.contains("APIClientProtocol") || names.contains("APIClient") {
             rules.append("Networking goes through `APIClient`, not `URLSession` directly.")
         }
 
@@ -73,16 +81,16 @@ public struct ProjectContext {
                 .flatMap(\.inheritedTypes)
                 .contains(where: protocols.contains)
         }) {
-            rules.append("Repositories sit behind a protocol, so they can be stubbed in tests.")
+            rules.append("Repositories sit behind \(android ? "an interface" : "a protocol"), so they can be stubbed in tests.")
         }
 
         if case .asyncAwait = architecture.concurrency.value {
-            rules.append("Asynchronous work uses `async`/`await`.")
+            rules.append(android ? "Asynchronous work uses coroutines (`suspend`)." : "Asynchronous work uses `async`/`await`.")
         }
 
         switch architecture.persistence.value {
-        case .swiftData: rules.append("Persistence is SwiftData.")
-        case .coreData: rules.append("Persistence is Core Data.")
+        case .swiftData: rules.append(android ? "Persistence is Room." : "Persistence is SwiftData.")
+        case .coreData: rules.append(android ? "Persistence is Realm." : "Persistence is Core Data.")
         default: break
         }
 
@@ -108,7 +116,9 @@ public struct ProjectContext {
             conventions.append("A feature's data source is named `<Feature>Repository`.")
         }
         if model.source.usesSwiftTesting {
-            conventions.append("Tests use Swift Testing (`@Test`, `#expect`), not XCTest.")
+            conventions.append(model.platform == .android
+                ? "Tests use JUnit 5 (`org.junit.jupiter`)."
+                : "Tests use Swift Testing (`@Test`, `#expect`), not XCTest.")
         }
 
         return conventions
@@ -130,16 +140,17 @@ public struct ProjectContext {
     /// Only rules that apply to this project appear: telling someone not to
     /// break a convention the project does not follow is noise.
     public func prohibitions() -> [String] {
-        var rules = ["Do not leave a scheme unshared — CI cannot build what it cannot see."]
+        let android = model.platform == .android
+        var rules = android ? [] : ["Do not leave a scheme unshared — CI cannot build what it cannot see."]
 
-        if !viewModels.isEmpty {
+        if !android, !viewModels.isEmpty {
             rules.append("Do not add a view model that is not `@MainActor`.")
             rules.append("Do not add a view model that nothing can observe.")
         }
         if !analysis.types(namedWithSuffix: "Repository").isEmpty {
-            rules.append("Do not add a repository with no protocol in front of it.")
+            rules.append("Do not add a repository with no \(android ? "interface" : "protocol") in front of it.")
         }
-        if model.source.importsSwiftUI {
+        if !android, model.source.importsSwiftUI {
             rules.append("Do not import networking or storage in a file that declares a view.")
         }
         if model.source.usesSwiftData {
@@ -154,6 +165,14 @@ public struct ProjectContext {
 
     public func commands() -> [(command: String, purpose: String)] {
         var commands: [(String, String)] = []
+
+        if model.platform == .android {
+            commands.append(("./gradlew assembleDebug", "Build"))
+            if !model.testTargets.isEmpty { commands.append(("./gradlew test", "Unit tests")) }
+            commands.append(("keel check", "Validate against the rules above"))
+            commands.append(("keel document --check", "Confirm this file is still current"))
+            return commands
+        }
 
         if let scheme = model.schemes.first(where: \.isShared)?.name ?? model.schemes.first?.name {
             let destination = "-destination 'platform=iOS Simulator,name=iPhone 16'"
@@ -185,7 +204,13 @@ public struct ProjectContext {
             files.append((type.path, purpose))
         }
 
-        first("App entry point") { $0.hasAttribute("main") || $0.name == "\(model.name)App" }
+        first("App entry point") {
+            $0.hasAttribute("main") || $0.name == "\(model.name)App"
+                || $0.hasAttribute("HiltAndroidApp") || $0.inheritedTypes.contains("Application")
+        }
+        if model.platform == .android {
+            first("Main activity") { $0.name == "MainActivity" }
+        }
         first("First screen") { $0.name == "RootView" }
         first("Composition root") { $0.name == model.architecture.compositionRoot }
         first("Networking") { $0.name == "APIClient" }

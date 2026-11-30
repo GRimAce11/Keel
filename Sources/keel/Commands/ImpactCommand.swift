@@ -24,11 +24,13 @@ struct Impact: ParsableCommand {
     @Option(name: .customLong("depth"), help: "How many levels of dependents to follow (1 is direct only).")
     var depth = 2
 
+    @OptionGroup var platformOption: PlatformOption
+
     @Flag(name: .customLong("json"), help: "Emit JSON instead of text.")
     var json = false
 
     func run() throws {
-        let model = try ProjectLoader.load(path)
+        let model = try ProjectLoader.load(path, platform: platformOption.platform)
         let analysis = ImpactAnalysis(model: model, depth: depth)
         let result = analysis.analyse(target)
 

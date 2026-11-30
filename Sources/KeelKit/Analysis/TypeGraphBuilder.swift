@@ -100,6 +100,7 @@ struct TypeGraphBuilder {
         /// the architecture, and would turn every `ProfileViewTests` that
         /// builds an `APIClient` into a view reaching a networking client.
         let analysis: SourceAnalysis
+        var platform: Platform = .iOS
     }
 
     func build() -> TypeGraph {
@@ -126,7 +127,7 @@ struct TypeGraphBuilder {
 
         let nodes = declarations
             .map { declaration -> TypeNode in
-                let (role, support) = Self.role(of: declaration)
+                let (role, support) = Self.role(of: declaration, platform: inputs.platform)
                 return TypeNode(
                     name: declaration.name,
                     kind: declaration.kind,
@@ -266,7 +267,8 @@ struct TypeGraphBuilder {
     // MARK: - Roles
 
     /// What a type is for, and whether the code or the name said so.
-    static func role(of declaration: TypeDeclaration) -> (TypeRole, Support) {
+    static func role(of declaration: TypeDeclaration, platform: Platform = .iOS) -> (TypeRole, Support) {
+        if platform == .android, let role = androidRole(of: declaration) { return role }
         if declaration.hasAttribute("Model") { return (.persistence, .observed) }
 
         for inherited in declaration.inheritedTypes {
@@ -292,6 +294,54 @@ struct TypeGraphBuilder {
             return (entry.role, .conventional)
         }
         return (.other, .undetermined)
+    }
+
+    // MARK: Android
+
+    /// Superclasses whose role Android itself establishes.
+    static let androidSuperclasses: [String: TypeRole] = [
+        "ViewModel": .viewModel, "AndroidViewModel": .viewModel,
+        "ComponentActivity": .viewController, "AppCompatActivity": .viewController,
+        "FragmentActivity": .viewController, "Activity": .viewController,
+        "Fragment": .viewController, "DialogFragment": .viewController,
+        "BottomSheetDialogFragment": .viewController,
+        "View": .view, "ViewGroup": .view, "FrameLayout": .view, "LinearLayout": .view,
+        "ConstraintLayout": .view, "RecyclerView": .view,
+        "RoomDatabase": .persistence,
+        "Application": .container,
+        "Service": .service, "LifecycleService": .service, "BroadcastReceiver": .service,
+        "Worker": .service, "CoroutineWorker": .service,
+    ]
+
+    /// Annotations that say what a declaration is for.
+    static let androidAnnotations: [String: TypeRole] = [
+        "Composable": .view,
+        "HiltViewModel": .viewModel,
+        "Dao": .persistence, "Database": .persistence,
+        "Entity": .model,
+        "Module": .container, "HiltAndroidApp": .container,
+        "AndroidEntryPoint": .viewController,
+    ]
+
+    /// Kotlin conventions the shared suffix list does not cover.
+    static let androidSuffixes: [(suffix: String, role: TypeRole)] = [
+        ("Screen", .view), ("Activity", .viewController), ("Fragment", .viewController),
+        ("Dao", .persistence), ("Api", .client), ("Module", .container),
+    ]
+
+    static func androidRole(of declaration: TypeDeclaration) -> (TypeRole, Support)? {
+        for (annotation, role) in androidAnnotations where declaration.hasAttribute(annotation) {
+            return (role, .observed)
+        }
+        if declaration.kind == .function { return (.other, .undetermined) }
+        for inherited in declaration.inheritedTypes {
+            if let role = androidSuperclasses[TypeName.simple(of: inherited)] { return (role, .observed) }
+        }
+        let name = roleName(of: declaration.name)
+        for entry in androidSuffixes where name.hasSuffix(entry.suffix) {
+            return (entry.role, .conventional)
+        }
+        return nil
     }
 
     /// The part of a name the suffix rules should read.

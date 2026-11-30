@@ -21,8 +21,8 @@ does not have is one that thousands of apps never have to migrate.
 needs.
 
 Keel itself may take a dependency where the alternative is worse: it uses
-swift-syntax, because regex cannot reliably tell a conformance from the same
-words in a comment. That bar is high — argue the case in an issue first.
+swift-syntax and tree-sitter (for Kotlin), because regex cannot reliably tell
+a conformance from the same words in a comment. That bar is high — argue the case in an issue first.
 
 **No AI requirement in a core command.** `keel new`, `inspect`, `context`,
 `where`, `impact`, `check`, `diff`, `document`, `doctor` and `mcp` must all work

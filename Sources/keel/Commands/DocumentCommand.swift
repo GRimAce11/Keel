@@ -17,6 +17,8 @@ struct Document: ParsableCommand {
     @Argument(help: "Project directory. Defaults to the working directory.")
     var path: String?
 
+    @OptionGroup var platformOption: PlatformOption
+
     @Option(name: .shortAndLong, help: "Where to write. Defaults to PROJECT.md in the project.")
     var output: String?
 
@@ -59,7 +61,7 @@ struct Document: ParsableCommand {
 
         let model: ProjectModel
         do {
-            model = try ProjectScanner(root: root).scan()
+            model = try ProjectScanner(root: root, platform: platformOption.platform).scan()
         } catch let error as ProjectScanner.ScanError {
             console.error(error.description)
             throw ExitCode.failure

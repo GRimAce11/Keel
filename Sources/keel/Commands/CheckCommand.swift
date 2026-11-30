@@ -18,6 +18,8 @@ struct Check: ParsableCommand {
     @Argument(help: "Project directory. Defaults to the working directory.")
     var path: String?
 
+    @OptionGroup var platformOption: PlatformOption
+
     @Flag(name: .shortAndLong, help: "Treat warnings as failures too.")
     var strict = false
 
@@ -51,7 +53,7 @@ struct Check: ParsableCommand {
 
         let model: ProjectModel
         do {
-            model = try ProjectScanner(root: root).scan()
+            model = try ProjectScanner(root: root, platform: platformOption.platform).scan()
         } catch let error as ProjectScanner.ScanError {
             console.error(error.description)
             throw ExitCode.failure

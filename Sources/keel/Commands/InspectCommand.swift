@@ -16,6 +16,8 @@ struct Inspect: ParsableCommand {
     @Argument(help: "Project directory. Defaults to the working directory.")
     var path: String?
 
+    @OptionGroup var platformOption: PlatformOption
+
     @Flag(name: .customLong("json"), help: "Emit JSON instead of a report.")
     var json = false
 
@@ -34,7 +36,7 @@ struct Inspect: ParsableCommand {
 
         let inspection: ProjectModel
         do {
-            inspection = try ProjectScanner(root: root).scan()
+            inspection = try ProjectScanner(root: root, platform: platformOption.platform).scan()
         } catch let error as ProjectScanner.ScanError {
             console.error(error.description)
             throw ExitCode.failure

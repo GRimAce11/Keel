@@ -40,6 +40,10 @@ public struct Architecture: Codable, Sendable, Equatable {
     /// it and quietly drop the rule.
     public let compositionRoot: String?
 
+    /// Which words to report the findings in. The values are the same on
+    /// both platforms; an Android project's `.swiftUIOnly` is Jetpack Compose.
+    public var platform: Platform = .iOS
+
     /// Every dimension defaults to undetermined, so a caller states only what
     /// it actually knows and the rest says so rather than being invented.
     public init(
@@ -83,20 +87,20 @@ public struct Architecture: Codable, Sendable, Equatable {
     /// flattened view instead of fourteen near-identical branches.
     public var findings: [ArchitectureFinding] {
         [
-            presentation.erased("Presentation"),
-            presentationFlow.erased("Screen data"),
-            uiCoexistence.erased("UI frameworks"),
-            observation.erased("Observation"),
-            concurrency.erased("Concurrency"),
-            organisation.erased("Organisation"),
-            featureLayering.erased("Feature layers"),
-            featureIsolation.erased("Feature isolation"),
-            layerBoundaries.erased("Layer boundaries"),
-            dependencyDirection.erased("Dependency flow"),
-            wiring.erased("Wiring"),
-            persistence.erased("Persistence"),
-            persistenceAccess.erased("Persistence reach"),
-            networkingAccess.erased("Networking reach"),
+            presentation.erased("Presentation", on: platform),
+            presentationFlow.erased("Screen data", on: platform),
+            uiCoexistence.erased("UI frameworks", on: platform),
+            observation.erased("Observation", on: platform),
+            concurrency.erased("Concurrency", on: platform),
+            organisation.erased("Organisation", on: platform),
+            featureLayering.erased("Feature layers", on: platform),
+            featureIsolation.erased("Feature isolation", on: platform),
+            layerBoundaries.erased("Layer boundaries", on: platform),
+            dependencyDirection.erased("Dependency flow", on: platform),
+            wiring.erased("Wiring", on: platform),
+            persistence.erased("Persistence", on: platform),
+            persistenceAccess.erased("Persistence reach", on: platform),
+            networkingAccess.erased("Networking reach", on: platform),
         ]
     }
 
@@ -167,6 +171,15 @@ public struct Architecture: Codable, Sendable, Equatable {
     }
 
     private var presentationClause: String? {
+        if platform == .android {
+            switch presentation.value {
+            case .mvvm: return "Compose MVVM"
+            case .modelView: return "Compose with no view models"
+            case .mvc: return "Activities and Fragments with Views"
+            case .mixed: return "Compose and Views side by side"
+            case .unknown: return nil
+            }
+        }
         switch presentation.value {
         case .mvvm: return "SwiftUI MVVM"
         case .modelView: return "SwiftUI with no view models"
@@ -194,6 +207,9 @@ public struct Architecture: Codable, Sendable, Equatable {
     }
 
     private var observationClause: String? {
+        if observation.value != .unknown, platform == .android {
+            return observation.value.displayName(on: .android)
+        }
         switch observation.value {
         case .observationMacro: return "@Observable"
         case .observableObject: return "ObservableObject"
@@ -203,6 +219,9 @@ public struct Architecture: Codable, Sendable, Equatable {
     }
 
     private var concurrencyClause: String? {
+        if concurrency.value != .unknown, platform == .android {
+            return concurrency.value.displayName(on: .android).lowercased()
+        }
         switch concurrency.value {
         case .asyncAwait: return "async/await"
         case .combine: return "Combine"
@@ -212,6 +231,9 @@ public struct Architecture: Codable, Sendable, Equatable {
     }
 
     private var persistenceClause: String? {
+        if persistence.value != .unknown, platform == .android {
+            return persistence.value.displayName(on: .android)
+        }
         switch persistence.value {
         case .swiftData: return "SwiftData"
         case .coreData: return "Core Data"
@@ -396,10 +418,10 @@ public struct Finding<Value: ArchitectureValue>: Codable, Sendable, Equatable {
         bases.first?.displayName ?? Support.undetermined.displayName
     }
 
-    func erased(_ dimension: String) -> ArchitectureFinding {
+    func erased(_ dimension: String, on platform: Platform = .iOS) -> ArchitectureFinding {
         ArchitectureFinding(
             dimension: dimension,
-            value: value.displayName,
+            value: value.displayName(on: platform),
             support: support,
             bases: bases,
             sourceSummary: sourceSummary,
@@ -455,6 +477,74 @@ public protocol ArchitectureValue: Codable, Sendable, Equatable {
     /// member of the right type. So the requirement costs no boilerplate and
     /// cannot drift away from the case it names.
     static var unknown: Self { get }
+    /// The same value in another platform's words. Defaults to `displayName`.
+    func displayName(on platform: Platform) -> String
+}
+
+extension ArchitectureValue {
+    public func displayName(on platform: Platform) -> String { displayName }
+}
+
+extension PresentationPattern {
+    public func displayName(on platform: Platform) -> String {
+        guard platform == .android else { return displayName }
+        switch self {
+        case .mvvm: return "MVVM"
+        case .modelView: return "Compose, no view models"
+        case .mvc: return "Activities and Fragments"
+        case .mixed: return "Compose and Views"
+        case .unknown: return displayName
+        }
+    }
+}
+
+extension UICoexistence {
+    public func displayName(on platform: Platform) -> String {
+        guard platform == .android else { return displayName }
+        switch self {
+        case .swiftUIOnly: return "Jetpack Compose"
+        case .uiKitOnly: return "Android Views"
+        case .bridged: return "Compose and Views, bridged"
+        case .sideBySide: return "Compose and Views, side by side"
+        case .unknown: return displayName
+        }
+    }
+}
+
+extension ObservationStyle {
+    public func displayName(on platform: Platform) -> String {
+        guard platform == .android else { return displayName }
+        switch self {
+        case .observationMacro: return "StateFlow and Compose state"
+        case .observableObject: return "LiveData"
+        case .mixed: return "StateFlow and LiveData"
+        case .unknown: return displayName
+        }
+    }
+}
+
+extension ConcurrencyStyle {
+    public func displayName(on platform: Platform) -> String {
+        guard platform == .android else { return displayName }
+        switch self {
+        case .asyncAwait: return "Coroutines"
+        case .combine: return "RxJava"
+        case .mixed: return "Coroutines and RxJava"
+        case .unknown: return displayName
+        }
+    }
+}
+
+extension PersistenceStyle {
+    public func displayName(on platform: Platform) -> String {
+        guard platform == .android else { return displayName }
+        switch self {
+        case .swiftData: return "Room"
+        case .coreData: return "Realm"
+        case .mixed: return "Room and Realm"
+        case .unknown: return displayName
+        }
+    }
 }
 
 public extension ArchitectureValue {

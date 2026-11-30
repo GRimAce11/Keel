@@ -106,7 +106,7 @@ public struct SymbolLookup {
 
         return Match(
             name: declaration.name,
-            kind: declaration.kind.displayName,
+            kind: model.platform == .android ? Self.kotlinKind(declaration.kind) : declaration.kind.displayName,
             location: "\(declaration.path):\(declaration.line)",
             role: node.flatMap { $0.role == .other ? nil : $0.role.displayName },
             roleBasis: node.flatMap { $0.role == .other ? nil : $0.roleSupport.displayName },
@@ -137,6 +137,16 @@ public struct SymbolLookup {
             previous = current
         }
         return previous[b.count]
+    }
+
+    /// Kotlin's words for the same kinds.
+    static func kotlinKind(_ kind: TypeDeclaration.Kind) -> String {
+        switch kind {
+        case .protocolType: return "interface"
+        case .enumeration: return "enum class"
+        case .function: return "composable function"
+        default: return kind.displayName
+        }
     }
 
     static func uniqueSorted(_ names: [String], excluding own: String) -> [String] {

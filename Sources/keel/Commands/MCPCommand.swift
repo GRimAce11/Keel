@@ -23,9 +23,11 @@ struct MCP: ParsableCommand {
     @Option(name: .customLong("path"), help: "Project directory for tool calls that give none. Defaults to the working directory.")
     var path: String?
 
+    @OptionGroup var platformOption: PlatformOption
+
     func run() throws {
         let directory = URL(fileURLWithPath: path ?? FileManager.default.currentDirectoryPath)
-        let server = MCPServer(workingDirectory: directory)
+        let server = MCPServer(workingDirectory: directory, platform: platformOption.platform)
 
         // Standard output is the protocol's. Anything else Keel would say goes
         // to standard error, which a client shows as a log, if at all.

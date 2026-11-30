@@ -24,6 +24,8 @@ struct Diff: ParsableCommand {
     @Argument(help: "Project directory. Defaults to the working directory.")
     var path: String?
 
+    @OptionGroup var platformOption: PlatformOption
+
     @Flag(name: .customLong("json"), help: "Emit the delta as JSON.")
     var asJSON = false
 
@@ -78,7 +80,7 @@ struct Diff: ParsableCommand {
                     ? worktree
                     : worktree.appendingPathComponent(relativePath)
                 do {
-                    return try ProjectScanner(root: directory).scan()
+                    return try ProjectScanner(root: directory, platform: platformOption.platform).scan()
                 } catch {
                     // A revision from before the project existed is a real
                     // answer, not a crash.
@@ -89,7 +91,7 @@ struct Diff: ParsableCommand {
 
         let before = try scan(comparison.before)
         let after = try comparison.after.map(scan)
-            ?? ProjectScanner(root: root).scan()
+            ?? ProjectScanner(root: root, platform: platformOption.platform).scan()
 
         return ArchitectureDelta(before: before, after: after)
     }

@@ -15,20 +15,22 @@ struct SourceScanner {
     ]
 
     let root: URL
+    var platform: Platform = .iOS
 
     func scan() -> SourceSummary {
         var fileCount = 0
         var lineCount = 0
-        var markers: Set<String> = []
 
-        for file in swiftFiles() {
+        let markers = platform == .android ? Self.androidMarkers : Self.markers
+        var found: Set<String> = []
+        for file in sourceFiles() {
             guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
             fileCount += 1
             lineCount += text.lazy.filter { $0 == "\n" }.count + 1
 
-            for (marker, needles) in Self.markers where !markers.contains(marker) {
+            for (marker, needles) in markers where !found.contains(marker) {
                 if needles.contains(where: text.contains) {
-                    markers.insert(marker)
+                    found.insert(marker)
                 }
             }
         }
@@ -36,16 +38,16 @@ struct SourceScanner {
         return SourceSummary(
             swiftFileCount: fileCount,
             lineCount: lineCount,
-            importsSwiftUI: markers.contains("swiftui"),
-            importsUIKit: markers.contains("uikit"),
-            usesObservationMacro: markers.contains("observable"),
-            usesObservableObject: markers.contains("observableobject"),
-            usesAsyncAwait: markers.contains("async"),
-            usesCombine: markers.contains("combine"),
-            usesSwiftData: markers.contains("swiftdata"),
-            usesCoreData: markers.contains("coredata"),
-            usesSwiftTesting: markers.contains("swifttesting"),
-            usesXCTest: markers.contains("xctest")
+            importsSwiftUI: found.contains("swiftui"),
+            importsUIKit: found.contains("uikit"),
+            usesObservationMacro: found.contains("observable"),
+            usesObservableObject: found.contains("observableobject"),
+            usesAsyncAwait: found.contains("async"),
+            usesCombine: found.contains("combine"),
+            usesSwiftData: found.contains("swiftdata"),
+            usesCoreData: found.contains("coredata"),
+            usesSwiftTesting: found.contains("swifttesting"),
+            usesXCTest: found.contains("xctest")
         )
     }
 
@@ -67,7 +69,24 @@ struct SourceScanner {
         "async": ["async ", "await "],
     ]
 
-    func swiftFiles() -> [URL] {
+    /// The same signals, as an Android project shows them. The summary's
+    /// fields keep their Swift names; `Platform` says how to read them.
+    private static let androidMarkers: [String: [String]] = [
+        "swiftui": ["import androidx.compose."],
+        "uikit": ["import android.widget.", "import androidx.fragment.", "import androidx.recyclerview.", "setContentView("],
+        "combine": ["import io.reactivex"],
+        "swiftdata": ["import androidx.room."],
+        "coredata": ["import io.realm"],
+        "swifttesting": ["import org.junit.jupiter."],
+        "xctest": ["import org.junit.", "import androidx.test."],
+        "observable": ["StateFlow", "mutableStateOf"],
+        "observableobject": ["LiveData"],
+        "async": ["suspend fun", "import kotlinx.coroutines"],
+    ]
+
+    func swiftFiles() -> [URL] { sourceFiles() }
+
+    func sourceFiles() -> [URL] {
         let fileManager = FileManager.default
         guard let enumerator = fileManager.enumerator(
             at: root,
@@ -83,13 +102,14 @@ struct SourceScanner {
                 // Skipping the whole subtree rather than filtering afterwards:
                 // Pods and DerivedData can hold far more source than the
                 // project itself, and would dominate every count.
-                if Self.excludedDirectories.contains(url.lastPathComponent) {
+                let excluded = platform == .android ? Platform.excludedDirectories : Self.excludedDirectories
+                if excluded.contains(url.lastPathComponent) {
                     enumerator.skipDescendants()
                 }
                 continue
             }
 
-            if url.pathExtension == "swift" {
+            if url.pathExtension == platform.sourceExtension {
                 results.append(url)
             }
         }

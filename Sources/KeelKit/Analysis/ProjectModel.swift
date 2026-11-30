@@ -46,6 +46,11 @@ import Foundation
 ///   produce byte-identical JSON.
 public struct ProjectModel: Codable, Sendable, Equatable {
     public let name: String
+    /// iOS unless a Gradle project was found instead of an Xcode one.
+    public var platform: Platform = .iOS
+    /// A project of the other kind in the same folder, which was not read.
+    /// Set only when Keel chose the platform itself.
+    public var alsoFound: Platform?
     public let rootPath: String
     /// Present when the project is opened through a workspace.
     public let workspacePath: String?
@@ -246,22 +251,6 @@ public enum ProductType: String, Codable, Sendable, Equatable {
     }
 }
 
-// MARK: - Platform
-
-public enum Platform {
-    /// `iphoneos` -> `iOS`. Reported as the name a developer would use.
-    public static func displayName(forSDK sdk: String) -> String {
-        switch sdk.lowercased() {
-        case let value where value.hasPrefix("iphone"): return "iOS"
-        case let value where value.hasPrefix("macosx"): return "macOS"
-        case let value where value.hasPrefix("watch"): return "watchOS"
-        case let value where value.hasPrefix("appletv"): return "tvOS"
-        case let value where value.hasPrefix("xr"): return "visionOS"
-        default: return sdk
-        }
-    }
-}
-
 // MARK: - Scheme
 
 public struct Scheme: Codable, Sendable, Equatable {
@@ -314,8 +303,8 @@ public struct Module: Codable, Sendable, Equatable {
         init(directoryName: String) {
             switch directoryName.lowercased() {
             case "app", "application": self = .app
-            case "core", "infrastructure", "services": self = .core
-            case "features", "modules", "screens": self = .features
+            case "core", "infrastructure", "services", "di": self = .core
+            case "features", "feature", "modules", "screens": self = .features
             case "shared", "common", "components", "utilities": self = .shared
             case "designsystem", "design", "ui", "theme": self = .designSystem
             case "resources", "assets": self = .resources

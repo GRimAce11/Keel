@@ -21,13 +21,15 @@ struct Explore: ParsableCommand {
     @Argument(help: "Project directory. Defaults to the working directory.")
     var path: String?
 
+    @OptionGroup var platformOption: PlatformOption
+
     func run() throws {
         let console = Console.shared
         let root = URL(fileURLWithPath: path ?? FileManager.default.currentDirectoryPath)
 
         let model: ProjectModel
         do {
-            model = try ProjectScanner(root: root).scan()
+            model = try ProjectScanner(root: root, platform: platformOption.platform).scan()
         } catch let error as ProjectScanner.ScanError {
             console.error(error.description)
             throw ExitCode.failure

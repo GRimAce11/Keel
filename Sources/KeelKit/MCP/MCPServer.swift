@@ -25,6 +25,8 @@ public final class MCPServer {
 
     private let workingDirectory: URL
     private var cache: [String: (fingerprint: ProjectFingerprint, model: ProjectModel)] = [:]
+    /// The platform for calls that do not name one, from `keel mcp --platform`.
+    private let defaultPlatform: Platform?
 
     /// How many times a project was scanned, rather than answered from memory.
     /// Exposed for tests; the point of the server is that this stays low.
@@ -32,8 +34,9 @@ public final class MCPServer {
 
     /// - Parameter workingDirectory: where a tool call without `path` looks.
     ///   An MCP client starts the server in the project it is working on.
-    public init(workingDirectory: URL) {
+    public init(workingDirectory: URL, platform: Platform? = nil) {
         self.workingDirectory = workingDirectory
+        self.defaultPlatform = platform
     }
 
     // MARK: - Messages
@@ -88,7 +91,7 @@ public final class MCPServer {
             "capabilities": ["tools": .object([:])],
             "serverInfo": ["name": "keel", "version": .string(KeelVersion.current)],
             "instructions": """
-                Keel reads an iOS project's files and answers from static analysis: no build, no \
+                Keel reads an iOS or Android project's files and answers from static analysis: no build, no \
                 network, no AI. Call keel_context once at the start of work on a project and follow \
                 its rules. Then use keel_where instead of searching for a type and reading its file, \
                 and keel_impact before changing a type or file. keel_check lists every finding. \
@@ -103,14 +106,20 @@ public final class MCPServer {
 
     private static let pathProperty: JSONValue = [
         "type": "string",
-        "description": "The folder holding the .xcodeproj or Package.swift. Defaults to the server's working directory.",
+        "description": "The folder holding the .xcodeproj, Package.swift or settings.gradle. Defaults to the server's working directory.",
+    ]
+
+    private static let platformProperty: JSONValue = [
+        "type": "string",
+        "enum": ["ios", "android"],
+        "description": "Only where a folder holds both an iOS and an Android project. Otherwise found automatically.",
     ]
 
     static let tools: [JSONValue] = [
         [
             "name": "keel_context",
             "description": """
-                One-screen brief of an iOS project: architecture and what each finding rests on, \
+                One-screen brief of an iOS or Android project: architecture and what each finding rests on, \
                 modules and features, where to start reading, the rules, conventions and prohibitions \
                 the project follows, packages, and what `keel check` objects to. Read it once before \
                 the first edit, instead of opening files or PROJECT.md.
@@ -119,6 +128,7 @@ public final class MCPServer {
                 "type": "object",
                 "properties": [
                     "path": pathProperty,
+                    "platform": platformProperty,
                     "concerns": ["type": "integer", "description": "Warnings to list with file and line (default 10). Errors are always listed."],
                 ],
             ],
@@ -137,6 +147,7 @@ public final class MCPServer {
                 "properties": [
                     "names": ["type": "array", "items": ["type": "string"], "description": "Type names. `Inner` also finds `Outer.Inner`."],
                     "path": pathProperty,
+                    "platform": platformProperty,
                 ],
                 "required": ["names"],
             ],
@@ -157,6 +168,7 @@ public final class MCPServer {
                     "target": ["type": "string", "description": "A type name, or a path to a Swift file."],
                     "depth": ["type": "integer", "description": "Levels of dependents to follow; 1 is direct only (default 2)."],
                     "path": pathProperty,
+                    "platform": platformProperty,
                 ],
                 "required": ["target"],
             ],
@@ -173,6 +185,7 @@ public final class MCPServer {
                 "type": "object",
                 "properties": [
                     "path": pathProperty,
+                    "platform": platformProperty,
                     "limit": ["type": "integer", "description": "Most findings to list (default 100)."],
                     "explain": ["type": "boolean", "description": "Add why each finding exists (default false)."],
                 ],
@@ -185,7 +198,8 @@ public final class MCPServer {
         let root = projectRoot(arguments["path"]?.string)
         let model: ProjectModel
         do {
-            model = try self.model(at: root)
+            let platform = arguments["platform"]?.string.flatMap(Platform.init(rawValue:)) ?? defaultPlatform
+            model = try self.model(at: root, platform: platform)
         } catch let error as ProjectScanner.ScanError {
             return Self.toolResult(error.description, isError: true)
         } catch {
@@ -259,13 +273,13 @@ public final class MCPServer {
     }
 
     /// The scanned model, from memory while nothing it was read from changed.
-    func model(at root: URL) throws -> ProjectModel {
-        let key = root.standardizedFileURL.path
+    func model(at root: URL, platform: Platform? = nil) throws -> ProjectModel {
+        let key = root.standardizedFileURL.path + "#" + (platform?.rawValue ?? "auto")
         let fingerprint = ProjectFingerprint(root: root.standardizedFileURL)
         if let cached = cache[key], cached.fingerprint == fingerprint {
             return cached.model
         }
-        let model = try ProjectScanner(root: root).scan()
+        let model = try ProjectScanner(root: root, platform: platform).scan()
         scanCount += 1
         cache[key] = (fingerprint, model)
         return model
@@ -327,7 +341,8 @@ struct ProjectFingerprint: Equatable {
             let file: URL
             if name.hasSuffix(".xcodeproj") {
                 file = url.appendingPathComponent("project.pbxproj")
-            } else if name.hasSuffix(".swift") || name == "Package.resolved" {
+            } else if name.hasSuffix(".swift") || name.hasSuffix(".kt") || name == "Package.resolved"
+                        || name.hasPrefix("build.gradle") || name.hasPrefix("settings.gradle") || name == "libs.versions.toml" {
                 file = url
             } else {
                 continue

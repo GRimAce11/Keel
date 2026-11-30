@@ -16,7 +16,7 @@ public struct ProjectScanner {
             switch self {
             case .noProjectFound(let path):
                 return """
-                    No .xcodeproj or .xcworkspace found in \(path). \
+                    No .xcodeproj, .xcworkspace or settings.gradle found in \(path). \
                     Run this from a project directory, or pass a path.
                     """
             case .unreadableProject(let detail):
@@ -26,14 +26,35 @@ public struct ProjectScanner {
     }
 
     public let root: URL
+    /// Which kind of project to read. Nil finds out: an Xcode project if there
+    /// is one, otherwise a Gradle one. Given, it reads only that kind, for a
+    /// folder holding both, as a monorepo with `ios/` and `android/` does.
+    public let platform: Platform?
 
-    public init(root: URL) {
+    public init(root: URL, platform: Platform? = nil) {
         self.root = root.standardizedFileURL
+        self.platform = platform
     }
 
     // MARK: - Scan
 
     public func scan() throws -> ProjectModel {
+        if platform == .android {
+            guard let gradleRoot = GradleProject.find(from: root) else {
+                throw ScanError.noProjectFound(path: root.path)
+            }
+            return try scanAndroid(at: gradleRoot)
+        }
+        var model = try scanXcodeFirst()
+        // Read as iOS without being asked to, beside an Android project: say
+        // so, rather than leave the other half of the repository unmentioned.
+        if platform == nil, model.platform == .iOS, GradleProject.find(from: root) != nil {
+            model.alsoFound = .android
+        }
+        return model
+    }
+
+    private func scanXcodeFirst() throws -> ProjectModel {
         let workspaces = try entries(withExtension: "xcworkspace")
             // An .xcodeproj contains its own .xcworkspace; only a standalone
             // one means the project is opened through a workspace.
@@ -42,6 +63,10 @@ public struct ProjectScanner {
         let projectPaths = try entries(withExtension: "xcodeproj")
 
         guard !projectPaths.isEmpty || !workspaces.isEmpty else {
+            // No Xcode project: an Android one, read from its Gradle files.
+            if platform == nil, let gradleRoot = GradleProject.find(from: root) {
+                return try scanAndroid(at: gradleRoot)
+            }
             throw ScanError.noProjectFound(path: root.path)
         }
 

@@ -189,7 +189,7 @@ public struct ProjectDocument {
             rows.append(["Strict concurrency", strict])
         }
         if model.source.swiftFileCount > 0 {
-            rows.append(["Swift files", "\(model.source.swiftFileCount)"])
+            rows.append([model.platform == .android ? "Kotlin files" : "Swift files", "\(model.source.swiftFileCount)"])
             rows.append(["Lines", "\(model.source.lineCount)"])
         }
 
@@ -532,8 +532,8 @@ public struct ProjectDocument {
 
     private func testing() -> String {
         var frameworks: [String] = []
-        if model.source.usesSwiftTesting { frameworks.append("Swift Testing") }
-        if model.source.usesXCTest { frameworks.append("XCTest") }
+        if model.source.usesSwiftTesting { frameworks.append(model.platform == .android ? "JUnit 5" : "Swift Testing") }
+        if model.source.usesXCTest { frameworks.append(model.platform == .android ? "JUnit 4" : "XCTest") }
 
         guard !model.testTargets.isEmpty || !frameworks.isEmpty else {
             return """

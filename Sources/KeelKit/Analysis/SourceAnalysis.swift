@@ -122,6 +122,11 @@ public struct TypeDeclaration: Codable, Sendable, Equatable {
         case actorType
         case protocolType
         case extensionOf
+        /// A top-level function that is a screen in its own right: a Jetpack
+        /// Compose `@Composable`. Swift's views are types; Compose's are
+        /// functions, and leaving them out would leave an Android app with no
+        /// views at all.
+        case function
 
         public var displayName: String {
             switch self {
@@ -131,6 +136,7 @@ public struct TypeDeclaration: Codable, Sendable, Equatable {
             case .actorType: return "actor"
             case .protocolType: return "protocol"
             case .extensionOf: return "extension"
+            case .function: return "function"
             }
         }
 
@@ -144,6 +150,7 @@ public struct TypeDeclaration: Codable, Sendable, Equatable {
             case .actorType: return "actors"
             case .protocolType: return "protocols"
             case .extensionOf: return "extensions"
+            case .function: return "functions"
             }
         }
     }
@@ -219,9 +226,16 @@ public struct SourceAnalysis: Codable, Sendable, Equatable {
     }
 
     static func isTestPath(_ path: String) -> Bool {
-        path.split(separator: "/").contains { component in
+        let components = path.split(separator: "/")
+        // Gradle's test source sets: `src/test`, `src/androidTest`,
+        // `src/testDebug`, `src/sharedTest`.
+        for (index, component) in components.enumerated() where component == "src" && index + 1 < components.count {
+            if components[index + 1].lowercased().contains("test") { return true }
+        }
+        return components.contains { component in
             component.lowercased()
                 .replacingOccurrences(of: ".swift", with: "")
+                .replacingOccurrences(of: ".kt", with: "")
                 .hasSuffix("tests")
         }
     }

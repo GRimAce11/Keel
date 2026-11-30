@@ -17,6 +17,8 @@ struct Doctor: ParsableCommand {
     @Argument(help: "Project directory. Defaults to the working directory.")
     var path: String?
 
+    @OptionGroup var platformOption: PlatformOption
+
     @Flag(name: .customLong("json"), help: "Emit JSON instead of a report.")
     var json = false
 
@@ -26,7 +28,7 @@ struct Doctor: ParsableCommand {
 
         // A project is optional: `keel doctor` in an empty directory is a
         // reasonable way to ask whether the machine is ready at all.
-        let model = try? ProjectScanner(root: root).scan()
+        let model = try? ProjectScanner(root: root, platform: platformOption.platform).scan()
         let diagnostics = KeelKit.Doctor(model: model).diagnose()
 
         if json {

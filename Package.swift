@@ -27,6 +27,12 @@ let package = Package(
         // dependency; the no-dependency rule covers what it *generates*.
         // Regex cannot reliably tell a conformance from a comment.
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "600.0.1"),
+        // Kotlin, for Android projects. The same argument as swift-syntax: a
+        // supertype list and the same words in a comment are only told apart
+        // by a parser. tree-sitter is a small C library; 0.26 is the last
+        // series that ships a Package.swift, so the range stops there.
+        .package(url: "https://github.com/tree-sitter/tree-sitter.git", .upToNextMinor(from: "0.26.13")),
+        .package(url: "https://github.com/fwcd/tree-sitter-kotlin.git", exact: "0.3.8"),
     ],
     targets: [
         // Thin CLI shell. All logic lives in KeelKit so it stays testable —
@@ -43,6 +49,8 @@ let package = Package(
             dependencies: [
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "TreeSitter", package: "tree-sitter"),
+                .product(name: "TreeSitterKotlin", package: "tree-sitter-kotlin"),
             ],
             resources: [
                 // Copied verbatim, so templates ship inside the binary and

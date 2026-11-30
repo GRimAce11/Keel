@@ -2,11 +2,12 @@
 
 # ⚓ Keel
 
-### Understand an iOS codebase you did not write — from the terminal.
+### Understand an iOS or Android codebase you did not write — from the terminal.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/GRimAce11/Keel/ci.yml?branch=main&style=for-the-badge&labelColor=0D1117&color=2EA043&label=CI)](https://github.com/GRimAce11/Keel/actions)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?style=for-the-badge&labelColor=0D1117&logo=swift&logoColor=F05138)](https://swift.org)
 [![Platform](https://img.shields.io/badge/macOS-14%2B-0A84FF?style=for-the-badge&labelColor=0D1117&logo=apple&logoColor=white)](https://developer.apple.com)
+[![Reads](https://img.shields.io/badge/Reads-iOS%20%C2%B7%20Android-3DDC84?style=for-the-badge&labelColor=0D1117&logo=android&logoColor=3DDC84)](#android)
 [![License](https://img.shields.io/badge/License-MIT-8957E5?style=for-the-badge&labelColor=0D1117)](LICENSE)
 
 <samp>**No dependencies · Works offline · AI optional, never automatic**</samp>
@@ -23,7 +24,7 @@ brew install GRimAce11/tap/keel
 
 ## Try it
 
-Point Keel at any iOS project. **It does not need to compile**, and nothing
+Point Keel at any iOS or Android project. **It does not need to compile**, and nothing
 leaves your machine.
 
 ```bash
@@ -42,7 +43,7 @@ keel context     # the same, cut to one screen for a coding agent
 
 ## Why
 
-**Somebody hands you an iOS codebase you have never seen.** Keel reads it and
+**Somebody hands you an iOS or Android codebase you have never seen.** Keel reads it and
 tells you what it is made of — which features depend on which, where the screens
 get their data, which boundaries the project keeps and where it breaks its own
 rules — with the file and line behind every claim.
@@ -74,8 +75,8 @@ reason to reach for Keel is the codebase you have already got.
 | `keel diff` | What this branch changed architecturally, and what it made worse |
 | `keel document` | Write `PROJECT.md`, diagrams included |
 | `keel doctor` | Diagnose the toolchain and project |
-| `keel new` | Create a new iOS project |
-| `keel add feature` | Generate a feature into an existing project |
+| `keel new` | Create a new iOS project (iOS only) |
+| `keel add feature` | Generate a feature into an existing iOS project |
 | `keel ai` | Choose which local AI agent Keel may use |
 
 Each reads the working directory unless you point it elsewhere: a path as the
@@ -84,7 +85,7 @@ is the question. `--help` on any of them.
 
 ## With a coding agent
 
-An agent starting on an iOS project spends its first tokens finding out what
+An agent starting on an iOS or Android project spends its first tokens finding out what
 the project is, and most of the rest searching for types and reading the files
 they are in. Keel already knows the answers, with the file and line behind
 each, and gives them in a fraction of the space:
@@ -105,13 +106,13 @@ claude mcp add keel -- keel mcp
 ```
 
 `keel mcp` offers `keel_context`, `keel_where`, `keel_impact` and `keel_check`.
-It rescans only when a Swift file or the Xcode project changes, so the first
+It rescans only when a source file or the Xcode or Gradle project changes, so the first
 question takes a couple of seconds and the rest take as long as the answer.
 
 **Or as commands**, with one line in `CLAUDE.md` or `AGENTS.md`:
 
 ```markdown
-Before changing this iOS project, run `keel context` and follow its rules.
+Before changing this project, run `keel context` and follow its rules.
 Use `keel where <Type>` instead of searching, and `keel impact <Type>` before
 changing a type other code uses.
 ```
@@ -119,6 +120,40 @@ changing a type other code uses.
 Either way the agent gets what static analysis found and nothing more: every
 tool is read-only, and Keel does not run the agent or send it anything. The
 agent asks; Keel answers from the files.
+
+## Android
+
+Point Keel at an Android project and it reads Kotlin and Gradle instead of
+Swift and Xcode. Every reading command works the same: `inspect`, `context`,
+`where`, `impact`, `check`, `diff`, `document`, `explore` and the MCP tools.
+
+```bash
+cd MyApp/android     # the folder with settings.gradle(.kts), or the one above it
+keel context
+keel where CartViewModel
+keel impact CartRepository
+```
+
+What it reads, with no Gradle run and no JVM:
+
+| | |
+|---|---|
+| **Modules** | `settings.gradle(.kts)`, each module's type, application id and min SDK |
+| **Libraries** | The version catalog, counting only what a build file actually uses |
+| **Code** | Kotlin, parsed with tree-sitter: classes, interfaces, objects, constructor injection, `@Composable` screens |
+| **Layout** | Folders under the package root are modules; `feature/…` or top-level feature folders are features |
+| **Roles** | `ViewModel`, `@HiltViewModel`, `@Composable`, Activities and Fragments, `@Dao`, Hilt `@Module`s |
+
+The findings use Android's words: Compose rather than SwiftUI, StateFlow and
+LiveData, coroutines, Room, interfaces, Hilt modules as the composition root.
+Rules that only mean something in Swift — `@MainActor`, `@Observable`, shared
+schemes — are not run on Kotlin; the structural ones are: cycles, layer
+inversions, shared code depending on a feature, repositories without an
+interface.
+
+**A folder with both**, as a monorepo with `ios/` and `android/`, is read as
+iOS, and Keel says the Android project is there too. Choose with `--platform
+android` on any command, or `platform` on the MCP tools.
 
 ## In CI
 

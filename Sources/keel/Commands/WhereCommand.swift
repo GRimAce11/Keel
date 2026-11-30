@@ -21,11 +21,13 @@ struct Where: ParsableCommand {
     @Option(name: .customLong("path"), help: "Project directory. Defaults to the working directory.")
     var path: String?
 
+    @OptionGroup var platformOption: PlatformOption
+
     @Flag(name: .customLong("json"), help: "Emit JSON instead of text.")
     var json = false
 
     func run() throws {
-        let model = try ProjectLoader.load(path)
+        let model = try ProjectLoader.load(path, platform: platformOption.platform)
         let lookup = SymbolLookup(model: model)
         let results = names.map(lookup.find)
 

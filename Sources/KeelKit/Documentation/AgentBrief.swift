@@ -55,22 +55,27 @@ public struct AgentBrief {
     private func header() -> String {
         var facts = [model.name]
         if !model.platforms.isEmpty { facts.append(model.platforms.joined(separator: ", ")) }
-        if let deployment = model.minimumDeploymentTarget { facts.append("minimum OS \(deployment)") }
+        if let deployment = model.minimumDeploymentTarget {
+            facts.append(model.platform == .android ? "min SDK \(deployment)" : "minimum OS \(deployment)")
+        }
         if let swift = model.swiftVersion { facts.append("Swift \(swift)") }
         if model.source.swiftFileCount > 0 {
             facts.append(
-                "\(Prose.count(model.source.swiftFileCount, "Swift file")), "
+                "\(Prose.count(model.source.swiftFileCount, model.platform.sourceFileNoun)), "
                 + Prose.count(model.source.lineCount, "line")
             )
         }
 
-        return [
-            facts.joined(separator: " · "),
-            model.architecture.summary,
+        var lines = [facts.joined(separator: " · "), model.architecture.summary]
+        if let other = model.alsoFound {
+            lines.append("This folder also holds an \(other.displayName) project, not read here. "
+                         + "Pass --platform \(other.rawValue) (or `platform` to the MCP tools) to read it.")
+        }
+        return (lines + [
             "From Keel \(KeelVersion.current) static analysis of the project's files: no build, no network, no AI. "
                 + "Basis: \"code\" is declared in source, \"relationships\" is types holding or constructing "
                 + "each other, \"naming\" rests only on what something is called. Absent means undetermined, not false.",
-        ].joined(separator: "\n")
+        ]).joined(separator: "\n")
     }
 
     // MARK: - Architecture
@@ -105,7 +110,7 @@ public struct AgentBrief {
             var named = shown.joined(separator: ", ")
             let hidden = model.features.count - shown.count
             if hidden > 0 { named += ", and \(hidden) more" }
-            lines.append("  Features (\(model.features.count), Swift files each): \(named)")
+            lines.append("  Features (\(model.features.count), \(model.platform.sourceFileNoun)s each): \(named)")
 
             if let layering = typicalLayering() {
                 lines.append("  Most features are split into \(layering).")
@@ -135,13 +140,15 @@ public struct AgentBrief {
     // MARK: - Stack
 
     private func stack(_ context: ProjectContext) -> String? {
-        var lines = context.dependencyRules().map { "  \($0)" }
+        var lines = model.platform == .android && model.dependencies.count > 12
+            ? ["  Libraries (\(model.dependencies.count)), by group: " + Self.groups(of: model.dependencies.map(\.name)) + "."]
+            : context.dependencyRules().map { "  \($0)" }
 
         let tests = model.testTargets.map(\.name)
         if !tests.isEmpty {
             var frameworks: [String] = []
-            if model.source.usesSwiftTesting { frameworks.append("Swift Testing") }
-            if model.source.usesXCTest { frameworks.append("XCTest") }
+            if model.source.usesSwiftTesting { frameworks.append(model.platform == .android ? "JUnit 5" : "Swift Testing") }
+            if model.source.usesXCTest { frameworks.append(model.platform == .android ? "JUnit 4" : "XCTest") }
             let using = frameworks.isEmpty ? "" : ", using \(Prose.list(frameworks))"
             lines.append("  Test targets: \(Prose.list(tests))\(using).")
         }
@@ -152,6 +159,22 @@ public struct AgentBrief {
 
         guard !lines.isEmpty else { return nil }
         return (["STACK"] + lines).joined(separator: "\n")
+    }
+
+    /// `androidx.compose (11), com.squareup.retrofit2 …`: Gradle coordinates
+    /// by group, so fifty libraries read as a stack rather than a list.
+    /// AndroidX is split one level further, since `androidx` alone says nothing.
+    static func groups(of coordinates: [String]) -> String {
+        var counts: [String: Int] = [:]
+        for coordinate in coordinates {
+            let group = coordinate.split(separator: ":").first.map(String.init) ?? coordinate
+            let parts = group.split(separator: ".")
+            let key = parts.first == "androidx" && parts.count > 1 ? "androidx.\(parts[1])" : group
+            counts[key, default: 0] += 1
+        }
+        return counts.sorted { $0.key < $1.key }
+            .map { $0.value > 1 ? "\($0.key) (\($0.value))" : $0.key }
+            .joined(separator: ", ")
     }
 
     // MARK: - Concerns

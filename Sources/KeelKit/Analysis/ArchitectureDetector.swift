@@ -66,15 +66,20 @@ struct ArchitectureDetector {
     let typeGraph: TypeGraph
     /// The same relationships aggregated to features, modules and layers.
     let dependencies: DependencyGraph
+    var platform: Platform = .iOS
+    /// What the source shows at a glance. Android reads observation and
+    /// persistence from it, since Kotlin imports name packages, not types.
+    var source: SourceSummary?
 
     func detect() -> Architecture {
         let wiring = self.wiring()
-        return Architecture(
-            presentation: presentation(),
-            uiCoexistence: uiCoexistence(),
-            observation: observation(),
-            concurrency: concurrency(),
-            persistence: persistence(),
+        let android = platform == .android
+        var architecture = Architecture(
+            presentation: android ? androidPresentation() : presentation(),
+            uiCoexistence: android ? androidUICoexistence() : uiCoexistence(),
+            observation: android ? androidObservation() : observation(),
+            concurrency: android ? androidConcurrency() : concurrency(),
+            persistence: android ? androidPersistence() : persistence(),
             organisation: organisation(),
             featureLayering: featureLayering(),
             presentationFlow: presentationFlow(),
@@ -86,6 +91,8 @@ struct ArchitectureDetector {
             wiring: wiring.finding,
             compositionRoot: wiring.root
         )
+        architecture.platform = platform
+        return architecture
     }
 
     // MARK: - Presentation
@@ -776,10 +783,22 @@ struct ArchitectureDetector {
             builders[reference.from, default: []].insert(reference.to)
         }
 
-        let roots = builders
+        var roots = builders
             .filter { $0.value.count >= Self.compositionRootThreshold }
             .keys
             .sorted()
+        if platform == .android {
+            // Hilt and Koin compose in modules. A `@Module` that builds the
+            // services is the root; a repository that happens to construct a
+            // few of its helpers is not, whatever its name sorts as.
+            let modules = Set(analysis.declaredTypes.filter { $0.hasAttribute("Module") }.map(\.name))
+            roots.sort { left, right in
+                let l = modules.contains(left), r = modules.contains(right)
+                if l != r { return l }
+                let lc = builders[left]?.count ?? 0, rc = builders[right]?.count ?? 0
+                return lc != rc ? lc > rc : left < right
+            }
+        }
 
         // A protocol the project declares, taken as an initializer parameter,
         // is dependency inversion actually in use — and unlike a name, it is a
@@ -797,6 +816,26 @@ struct ArchitectureDetector {
                     $0.kind == .initializerDependency && injectedProtocols.contains($0.to)
                 })
         )
+
+        // Hilt and Koin modules provide rather than construct for others to
+        // receive, so the count above can miss them. A project that declares
+        // DI modules is composed in them; the one providing most is named.
+        if platform == .android {
+            let diModules = analysis.declaredTypes.filter { $0.hasAttribute("Module") }.map(\.name)
+            let provided: [String: Int] = Dictionary(grouping: typeGraph.references.filter {
+                diModules.contains($0.from) && ($0.kind == .constructorReference || $0.kind == .returnType)
+            }, by: \.from).mapValues { Set($0.map(\.to)).count }
+            if let best = diModules.max(by: { (provided[$0] ?? 0, $1) < (provided[$1] ?? 0, $0) }), !roots.contains(where: diModules.contains) {
+                var evidence: [ArchitectureEvidence] = [
+                    .init("\(Prose.count(diModules.count, "DI module")) (@Module) declared; \(best) provides "
+                          + "\(Prose.count(provided[best] ?? 0, "project type")).",
+                          basis: .observedFact,
+                          locations: analysis.declaredTypes.filter { $0.hasAttribute("Module") }.map { "\($0.path):\($0.line)" })
+                ]
+                if !injectedProtocols.isEmpty { evidence.append(boundaries) }
+                return (Finding(value: .compositionRoot, evidence: evidence), best)
+            }
+        }
 
         if let root = roots.first {
             var evidence: [ArchitectureEvidence] = [

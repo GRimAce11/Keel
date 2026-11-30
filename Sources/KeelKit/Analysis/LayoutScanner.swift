@@ -20,12 +20,19 @@ struct LayoutScanner {
 
     /// Names that hold one folder per feature.
     private static let featureContainerNames: Set<String> = [
-        "features", "modules", "screens",
+        // `feature` is the Android convention: `feature/profile`, and Gradle
+        // modules named `:feature:profile`.
+        "features", "feature", "modules", "screens",
     ]
 
     let root: URL
     /// Names of the project's targets, used to find its source directory.
     let targetNames: [String]
+    var platform: Platform = .iOS
+    /// Where the app's own source starts, when the layout says so rather than
+    /// a target name: an Android module's package root,
+    /// `app/src/main/java/com/acme/app`.
+    var sourceRoot: URL?
 
     // MARK: - Modules
 
@@ -82,6 +89,7 @@ struct LayoutScanner {
     /// the most Swift in it" would be a guess, so when no name matches, nothing
     /// is reported rather than something invented.
     func sourceDirectory() -> URL? {
+        if let sourceRoot { return sourceRoot }
         let candidates = subdirectories(of: root)
 
         for name in targetNames {
@@ -116,7 +124,8 @@ struct LayoutScanner {
             // An .xcodeproj and an .xcassets are directories too, but neither
             // is a module.
             guard url.pathExtension.isEmpty else { return false }
-            return !Self.excludedDirectories.contains(url.lastPathComponent)
+            let excluded = platform == .android ? Platform.excludedDirectories : Self.excludedDirectories
+            return !excluded.contains(url.lastPathComponent)
         }
     }
 
@@ -134,12 +143,13 @@ struct LayoutScanner {
         var count = 0
         for case let url as URL in enumerator {
             if isDirectory(url) {
-                if Self.excludedDirectories.contains(url.lastPathComponent) {
+                let excluded = platform == .android ? Platform.excludedDirectories : Self.excludedDirectories
+                if excluded.contains(url.lastPathComponent) {
                     enumerator.skipDescendants()
                 }
                 continue
             }
-            if url.pathExtension == "swift" { count += 1 }
+            if url.pathExtension == platform.sourceExtension { count += 1 }
         }
         return count
     }

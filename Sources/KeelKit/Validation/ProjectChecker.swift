@@ -50,12 +50,17 @@ public struct ProjectChecker {
 
     public func check() -> [Diagnostic] {
         var diagnostics: [Diagnostic] = []
-        diagnostics += missingImports()
-        diagnostics += unsharedSchemes()
-        diagnostics += viewModelIsolation()
-        diagnostics += viewModelObservability()
-        diagnostics += viewModelObservationConsistency()
-        diagnostics += viewsOwningInfrastructure()
+        // Rules about Swift and Xcode: schemes, `@MainActor`, `@Observable`,
+        // framework imports. They have no meaning in a Kotlin project, and
+        // their Android counterparts are rules of their own, not these.
+        if model.platform == .iOS {
+            diagnostics += missingImports()
+            diagnostics += unsharedSchemes()
+            diagnostics += viewModelIsolation()
+            diagnostics += viewModelObservability()
+            diagnostics += viewModelObservationConsistency()
+            diagnostics += viewsOwningInfrastructure()
+        }
         diagnostics += repositoriesWithoutProtocols()
         diagnostics += featureLayering()
         diagnostics += testing()
@@ -68,7 +73,21 @@ public struct ProjectChecker {
         diagnostics += featureCycles()
         diagnostics += layerInversions()
 
+        if model.platform == .android { diagnostics = diagnostics.map(Self.inKotlinTerms) }
         return diagnostics.ordered()
+    }
+
+    /// Kotlin calls a protocol an interface.
+    static func inKotlinTerms(_ diagnostic: Diagnostic) -> Diagnostic {
+        func kotlin(_ text: String) -> String {
+            text.replacingOccurrences(of: "protocols", with: "interfaces")
+                .replacingOccurrences(of: "protocol", with: "interface")
+        }
+        return Diagnostic(
+            rule: diagnostic.rule, severity: diagnostic.severity, message: kotlin(diagnostic.message),
+            location: diagnostic.location, detail: diagnostic.detail.map(kotlin),
+            evidence: diagnostic.evidence, path: diagnostic.path
+        )
     }
 
     // MARK: - Relationship rules

@@ -18,6 +18,8 @@ struct Context: ParsableCommand {
     @Argument(help: "Project directory. Defaults to the working directory.")
     var path: String?
 
+    @OptionGroup var platformOption: PlatformOption
+
     @Option(name: .customLong("concerns"), help: "How many check warnings to list with their file and line. Errors are always listed.")
     var concerns = 10
 
@@ -29,7 +31,7 @@ struct Context: ParsableCommand {
 
         let model: ProjectModel
         do {
-            model = try ProjectScanner(root: root).scan()
+            model = try ProjectScanner(root: root, platform: platformOption.platform).scan()
         } catch let error as ProjectScanner.ScanError {
             Console.shared.error(error.description)
             throw ExitCode.failure

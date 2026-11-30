@@ -640,6 +640,50 @@ failed would be a poor trade.
 
 ---
 
+## Android
+
+An Android project is found by its `settings.gradle(.kts)`, in the folder given
+or one directly inside it. Nothing is run: the build scripts are read as text
+for what is almost always written literally, and anything computed at build
+time is reported as absent.
+
+- **Modules** come from `include(...)`. A module applying the Android
+  application plugin is an app target, a library plugin a framework; its
+  `applicationId` and `minSdk` (literal or from `libs.versions`) are read.
+  `src/test` and `src/androidTest` become test targets.
+- **Libraries** come from `gradle/libs.versions.toml`, resolved through version
+  references, plus literal `"group:artifact:version"` strings. Only libraries a
+  build file names are listed.
+- **Layout.** In the largest application module, the folders under the package
+  root (`app/src/main/java/com/acme/app/…`) are the modules. Features are the
+  folders under `feature/` or `features/`, or `:feature:x` Gradle modules; with
+  neither, top-level folders that are not shared by name (`core`, `di`,
+  `navigation`, `ui`, `data`…) are taken as features, on naming. Other Gradle
+  modules are modules of their own.
+- **Kotlin** is parsed with tree-sitter. `class`, `object` and `data class` are
+  classes, `interface` an interface, `enum class` an enum. A supertype written
+  with a constructor call is a superclass, one without an interface. Constructor
+  parameters are injected dependencies. A top-level `@Composable` is a screen
+  declaration of its own; an extension function belongs to its receiver; a
+  companion object's mentions belong to its class. Import aliases are followed.
+- **Roles** come from Android first (`ViewModel`, `@HiltViewModel`,
+  `@Composable`, `ComponentActivity`, `Fragment`, `@Dao`, `@Database`,
+  `@Entity`, Hilt `@Module`), then from names.
+
+The architecture is described in Android's words: Compose or Views (and
+bridged, where `AndroidView` is used), StateFlow and Compose state or LiveData,
+coroutines or RxJava, Room or Realm, and a DI module as the composition root.
+`keel check` runs the structural rules and not the Swift ones (`@MainActor`,
+`@Observable`, schemes, framework imports).
+
+A folder holding both an Xcode and a Gradle project is read as iOS, and the
+report says the Android one is there; `--platform android` reads it instead.
+
+**Not read on Android yet:** Java sources, Groovy build logic beyond the
+literal forms above, Koin modules as a composition root, and Android-specific
+rules (a composable reaching the network, say). `keel new` and `keel add`
+generate iOS projects only.
+
 ## What Keel cannot tell you
 
 Stated plainly, because a tool that reports its limits is easier to trust than
@@ -764,6 +808,7 @@ Homebrew's own policy recommends until then.
 | ✅ | `keel context` for coding agents | done |
 | ✅ | `keel where` and `keel impact` | done |
 | ✅ | `keel mcp` | done |
+| ✅ | Android: Kotlin and Gradle, phase 1 | done |
 | ✅ | Canonical evidence model | done |
 | ✅ | AI interprets relationships | done |
 | ✅ | Interactive architecture explorer | done |
