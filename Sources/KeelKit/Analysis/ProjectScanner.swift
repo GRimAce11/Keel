@@ -11,6 +11,8 @@ public struct ProjectScanner {
     public enum ScanError: Error, CustomStringConvertible {
         case noProjectFound(path: String)
         case unreadableProject(String)
+        /// Asked for Android where there is only an Xcode project.
+        case noAndroidProject(path: String)
 
         public var description: String {
             switch self {
@@ -21,6 +23,12 @@ public struct ProjectScanner {
                     """
             case .unreadableProject(let detail):
                 return detail
+            case .noAndroidProject(let path):
+                return """
+                    \(path) holds an iOS (Xcode) project, not an Android one: there is no \
+                    settings.gradle here or in a folder directly inside it. iOS projects are \
+                    read on macOS.
+                    """
             }
         }
     }
@@ -41,7 +49,10 @@ public struct ProjectScanner {
     public func scan() throws -> ProjectModel {
         if platform == .android {
             guard let gradleRoot = GradleProject.find(from: root) else {
-                throw ScanError.noProjectFound(path: root.path)
+                let projects = try entries(withExtension: "xcodeproj")
+                let workspaces = try entries(withExtension: "xcworkspace")
+                let hasXcode = !projects.isEmpty || !workspaces.isEmpty
+                throw hasXcode ? ScanError.noAndroidProject(path: root.path) : ScanError.noProjectFound(path: root.path)
             }
             return try scanAndroid(at: gradleRoot)
         }

@@ -270,7 +270,7 @@ struct DocumentCommandTests {
         return try body(outcome.projectDirectory)
     }
 
-    @Test("Writes PROJECT.md into the project")
+    @Test("Writes PROJECT.md into the project", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func writesTheDocument() throws {
         try withGeneratedProject { root in
             let result = try CLIRunner.run(["document", root.path])
@@ -282,7 +282,7 @@ struct DocumentCommandTests {
         }
     }
 
-    @Test("Replaces its own output without needing a flag")
+    @Test("Replaces its own output without needing a flag", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func regeneratesInPlace() throws {
         try withGeneratedProject { root in
             let first = try CLIRunner.run(["document", root.path])
@@ -294,7 +294,7 @@ struct DocumentCommandTests {
         }
     }
 
-    @Test("Refuses to destroy a PROJECT.md somebody wrote by hand")
+    @Test("Refuses to destroy a PROJECT.md somebody wrote by hand", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func refusesToOverwriteHandwrittenFiles() throws {
         try withGeneratedProject { root in
             let document = root.appendingPathComponent("PROJECT.md")
@@ -315,7 +315,7 @@ struct DocumentCommandTests {
         }
     }
 
-    @Test("--stdout prints the document and writes nothing")
+    @Test("--stdout prints the document and writes nothing", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func printsWithoutWriting() throws {
         try withGeneratedProject { root in
             let result = try CLIRunner.run(["document", root.path, "--stdout"])
@@ -598,7 +598,7 @@ struct DocumentAICommandTests {
         }
     }
 
-    @Test("Without --ai nothing about the AI layer is reachable")
+    @Test("Without --ai nothing about the AI layer is reachable", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func defaultTouchesNoAgent() throws {
         try withProject { root, environment in
             let result = try CLIRunner.run(["document", root.path], environment: environment)

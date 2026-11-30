@@ -30,7 +30,7 @@ struct Impact: ParsableCommand {
     var json = false
 
     func run() throws {
-        let model = try ProjectLoader.load(path, platform: platformOption.platform)
+        let model = try ProjectLoader.load(path, platform: try platformOption.resolved())
         let analysis = ImpactAnalysis(model: model, depth: depth)
         let result = analysis.analyse(target)
 

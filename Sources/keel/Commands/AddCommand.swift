@@ -31,6 +31,7 @@ extension Add {
         var path: String?
 
         func run() throws {
+        try HostPlatforms.requireMac("`keel add`")
             let console = Console.shared
             let root = URL(fileURLWithPath: path ?? FileManager.default.currentDirectoryPath)
 

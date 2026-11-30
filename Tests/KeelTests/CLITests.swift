@@ -31,6 +31,16 @@ struct CLIRunner {
             .deletingLastPathComponent()     // package root
     }
 
+    /// Whether the binary under test reads iOS projects: on macOS it does, on
+    /// Linux it reads Android only.
+    static var hostReadsIOS: Bool {
+        #if os(macOS)
+        return true
+        #else
+        return false
+        #endif
+    }
+
     static var executable: URL {
         let buildDirectory = packageRoot.appendingPathComponent(".build")
         // Whichever configuration was built most recently is the one under test.
@@ -164,7 +174,7 @@ struct CLITests {
         return url.path
     }
 
-    @Test("check and doctor read a real project")
+    @Test("check and doctor read a real project", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func checkAndDoctorRun() throws {
         let empty = try emptyDirectory()
         defer { try? FileManager.default.removeItem(atPath: empty) }
@@ -180,7 +190,7 @@ struct CLITests {
 
     // MARK: - Every command, on a real project
 
-    @Test("Every command and flag runs on a generated project")
+    @Test("Every command and flag runs on a generated project", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func everySurfaceRuns() throws {
         // The release check in one test. Each of these is a surface somebody
         // could have in a script, and a flag that stopped parsing would
@@ -233,6 +243,30 @@ struct CLITests {
         }
     }
 
+    @Test("Off macOS, an iOS project is refused with a reason, as are --platform ios and keel new",
+          .enabled(if: !CLIRunner.hostReadsIOS))
+    func linuxReadsAndroidOnly() throws {
+        let destination = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("keel-linux-\(UUID().uuidString)")
+        let project = destination.appendingPathComponent("Shop.xcodeproj")
+        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: destination) }
+        try "// !$*UTF8*$!\n{ objectVersion = 77; objects = { }; rootObject = X; }\n"
+            .write(to: project.appendingPathComponent("project.pbxproj"), atomically: true, encoding: .utf8)
+
+        let ios = try CLIRunner.run(["context", destination.path])
+        #expect(!ios.succeeded)
+        #expect(ios.combinedOutput.contains("iOS projects are read on macOS"))
+
+        let flag = try CLIRunner.run(["context", destination.path, "--platform", "ios"])
+        #expect(!flag.succeeded)
+        #expect(flag.combinedOutput.contains("needs macOS"))
+
+        let new = try CLIRunner.run(["new", "Probe", "--yes"])
+        #expect(!new.succeeded)
+        #expect(new.combinedOutput.contains("need macOS"))
+    }
+
     @Test("mcp answers over stdin and stdout, and exits when stdin closes")
     func servesMCP() throws {
         let input = [
@@ -251,7 +285,7 @@ struct CLITests {
         #expect(lines.last?.contains("keel_impact") == true)
     }
 
-    @Test("A rule's rationale is printed once, however many times it fires")
+    @Test("A rule's rationale is printed once, however many times it fires", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func explainsEachRuleOnce() throws {
         // The thing `check` is for is an inherited codebase with forty
         // findings. Reprinting the same paragraph forty times is how a report
@@ -343,7 +377,7 @@ struct CLITests {
         }
     }
 
-    @Test("Interactive flags fall through to the report when there is no terminal")
+    @Test("Interactive flags fall through to the report when there is no terminal", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func interactiveIsSafeInAPipe() throws {
         // A stray `--interactive` in CI must not wait for somebody who is not
         // there. The test harness gives the binary a pipe, which is the case.

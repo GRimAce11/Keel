@@ -29,7 +29,7 @@ struct Explore: ParsableCommand {
 
         let model: ProjectModel
         do {
-            model = try ProjectScanner(root: root, platform: platformOption.platform).scan()
+            model = try ProjectScanner(root: root, platform: try platformOption.resolved()).scan()
         } catch let error as ProjectScanner.ScanError {
             console.error(error.description)
             throw ExitCode.failure

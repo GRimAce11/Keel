@@ -36,7 +36,7 @@ struct Inspect: ParsableCommand {
 
         let inspection: ProjectModel
         do {
-            inspection = try ProjectScanner(root: root, platform: platformOption.platform).scan()
+            inspection = try ProjectScanner(root: root, platform: try platformOption.resolved()).scan()
         } catch let error as ProjectScanner.ScanError {
             console.error(error.description)
             throw ExitCode.failure

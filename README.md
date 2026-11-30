@@ -19,8 +19,17 @@
 ## Install
 
 ```bash
-brew install GRimAce11/tap/keel
+curl -fsSL https://raw.githubusercontent.com/GRimAce11/Keel/main/install.sh | sh
 ```
+
+| Where | What Keel reads | How it installs |
+|---|---|---|
+| **macOS** | iOS and Android projects | Homebrew: `brew install GRimAce11/tap/keel` |
+| **Linux**, and **Windows through WSL** | Android projects | The release binary for x86_64 or arm64, under `~/.local`, no sudo |
+
+iOS projects are read on macOS only, since that is where they are built. On
+Linux, a folder holding only an Xcode project is refused with that reason, and
+`keel new` and `keel add`, which generate Xcode projects, need a Mac.
 
 ## Try it
 
@@ -152,8 +161,11 @@ inversions, shared code depending on a feature, repositories without an
 interface.
 
 **A folder with both**, as a monorepo with `ios/` and `android/`, is read as
-iOS, and Keel says the Android project is there too. Choose with `--platform
-android` on any command, or `platform` on the MCP tools.
+iOS on macOS, and Keel says the Android project is there too. Choose with
+`--platform android` on any command, or `platform` on the MCP tools. On Linux
+it is always the Android project.
+
+**On Linux and WSL** Keel reads Android projects only; see [Install](#install).
 
 ## In CI
 
@@ -176,6 +188,9 @@ Add `--github` to either and the findings land on the changed lines of the pull
 request instead of only in the log.
 
 None of them touches the network, needs an account, or invokes an agent.
+`inspect`, `context`, `where`, `impact`, `check` and `explore` only read;
+`document` writes `PROJECT.md`, and `diff` checks out the older revision in a
+temporary git worktree, which it removes afterwards.
 
 > [!NOTE]
 > `keel diff` needs history. CI checkouts default to a shallow clone — set

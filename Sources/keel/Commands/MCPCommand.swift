@@ -27,7 +27,7 @@ struct MCP: ParsableCommand {
 
     func run() throws {
         let directory = URL(fileURLWithPath: path ?? FileManager.default.currentDirectoryPath)
-        let server = MCPServer(workingDirectory: directory, platform: platformOption.platform)
+        let server = MCPServer(workingDirectory: directory, platform: try platformOption.resolved(), readsIOS: HostPlatforms.readsIOS)
 
         // Standard output is the protocol's. Anything else Keel would say goes
         // to standard error, which a client shows as a log, if at all.
