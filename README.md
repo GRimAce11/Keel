@@ -66,6 +66,8 @@ reason to reach for Keel is the codebase you have already got.
 | `keel explore` | Walk through a project's architecture interactively |
 | `keel inspect` | Structure, dependencies, relationships, architecture |
 | `keel context` | A one-screen brief for a coding agent to read before it edits |
+| `keel where` | Where a type is declared, what it is, and what uses it |
+| `keel impact` | What a change to a type or file can reach |
 | `keel check` | Validate against the project's real architecture boundaries |
 | `keel diff` | What this branch changed architecturally, and what it made worse |
 | `keel document` | Write `PROJECT.md`, diagrams included |

@@ -258,6 +258,39 @@ Point an agent at it from `CLAUDE.md` or `AGENTS.md`:
 Before changing this iOS project, run `keel context` and follow its rules.
 ```
 
+### Asking about one type
+
+```bash
+keel where ProfileViewModel APIClient     # several at once
+keel impact APIClient                     # what a change can reach
+keel impact Features/Profile/ProfileView.swift --depth 1
+```
+
+The brief tells an agent what a project is; these answer the questions it asks
+in the middle of a task, in a few lines rather than a search and a file read.
+
+`keel where` prints each type's file and line, its kind and role (and whether
+the role came from the code or from its name), the feature, layer and module it
+sits in, its attributes and conformances, where it is extended, and which
+project types use it and which it uses. `Inner` finds a nested `Outer.Inner`. A
+name that matches nothing exits non-zero and offers near spellings.
+
+`keel impact` takes a type or a Swift file and lists:
+
+- **Direct dependents**: every project type that refers to it, with how
+  (property, init parameter, constructs…) and the first line that does.
+- **Through those**: the types that depend on the direct ones, a level at a
+  time, up to `--depth` (default 2).
+- **Through its protocols**: types that hold a protocol the target conforms to.
+  In an app wired through protocols that is most of a type's real users, and
+  none of them name it.
+- **The features** all of those belong to, and any `keel check` findings
+  already in the file being changed.
+
+Both read the type graph and carry its limits, which `impact` prints: a
+reference is a mention in source, not a call seen at runtime, and tests are not
+in the graph. Both take `--json`.
+
 ---
 
 ## Validating
@@ -694,6 +727,7 @@ Homebrew's own policy recommends until then.
 | ✅ | Relationship-aware architecture | done |
 | ✅ | `keel check` against real boundaries | done |
 | ✅ | `keel context` for coding agents | done |
+| ✅ | `keel where` and `keel impact` | done |
 | ✅ | Canonical evidence model | done |
 | ✅ | AI interprets relationships | done |
 | ✅ | Interactive architecture explorer | done |

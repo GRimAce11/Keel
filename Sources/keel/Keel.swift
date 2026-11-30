@@ -23,6 +23,8 @@ struct Keel: ParsableCommand {
             Explore.self,
             Inspect.self,
             Context.self,
+            Where.self,
+            Impact.self,
             Check.self,
             Diff.self,
             Document.self,

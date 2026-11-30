@@ -213,6 +213,8 @@ public struct AgentBrief {
     private func more() -> String {
         [
             "MORE",
+            "  keel where <Type>...           where a type is declared, and what uses it",
+            "  keel impact <Type|file>        what a change there can reach",
             "  keel check --explain           every finding, with why it exists",
             "  keel inspect --graph           what depends on what, at every scope",
             "  keel inspect --relationships   how the project's types refer to each other",

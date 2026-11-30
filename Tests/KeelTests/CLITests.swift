@@ -107,7 +107,7 @@ struct CLITests {
 
         // Every command is advertised from the first release, so `--help`
         // describes the whole tool rather than only the finished parts.
-        for command in ["new", "document", "inspect", "context", "check", "doctor", "ai"] {
+        for command in ["new", "document", "inspect", "context", "where", "impact", "check", "doctor", "ai"] {
             #expect(result.combinedOutput.contains(command), "help should mention \(command)")
         }
     }
@@ -133,7 +133,7 @@ struct CLITests {
 
     @Test(
         "Every command is implemented",
-        arguments: ["new", "document", "inspect", "context", "check", "doctor", "ai"]
+        arguments: ["new", "document", "inspect", "context", "where", "impact", "check", "doctor", "ai"]
     )
     func noCommandClaimsToBeUnimplemented(command: String) throws {
         // The Unimplemented helper is gone. This is what stops it coming back
@@ -201,6 +201,10 @@ struct CLITests {
             ["inspect", path, "--dependencies"],
             ["context", path],
             ["context", path, "--concerns", "0"],
+            ["where", "APIClient", "--path", path],
+            ["where", "APIClient", "AppContainer", "--path", path, "--json"],
+            ["impact", "APIClient", "--path", path],
+            ["impact", "APIClient", "--path", path, "--depth", "1", "--json"],
             ["check", path],
             ["check", path, "--strict"],
             ["check", path, "--explain"],

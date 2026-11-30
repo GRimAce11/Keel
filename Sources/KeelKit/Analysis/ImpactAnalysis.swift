@@ -1,0 +1,245 @@
+import Foundation
+
+/// What a change to a type, or to a file, can reach.
+///
+/// An agent about to change `APIClient` wants to know what else it should look
+/// at. Answered by searching for the name, that means opening every file the
+/// search turns up; answered here, it is the list of project types that refer
+/// to it, each with the line that does, then the types that depend on *those*,
+/// and the features all of them belong to.
+///
+/// It reads the type graph, so it carries the graph's limits and says so:
+/// references are mentions in source, not calls observed at runtime, and the
+/// graph is production code only, so tests are not in it.
+public struct ImpactAnalysis {
+
+    public let model: ProjectModel
+
+    /// How many levels past the direct dependents to follow. Two is where the
+    /// list stops being a set of files to read and becomes most of the app.
+    public let depth: Int
+
+    public init(model: ProjectModel, depth: Int = 2) {
+        self.model = model
+        self.depth = max(1, depth)
+    }
+
+    // MARK: - Result
+
+    public struct Dependent: Codable, Sendable, Equatable {
+        public let name: String
+        public let feature: String?
+        /// How it refers to the target: "property", "init parameter"…
+        public let how: [String]
+        /// The first line that does, to open if anything is.
+        public let location: String
+        /// False when the reference reached the target only by a name several
+        /// declarations share.
+        public let certain: Bool
+    }
+
+    public struct ProtocolReach: Codable, Sendable, Equatable {
+        public let `protocol`: String
+        public let dependents: [String]
+    }
+
+    public struct Result: Codable, Sendable, Equatable {
+        public let query: String
+        /// The types the query resolved to, with where each is declared.
+        public let targets: [String]
+        public let direct: [Dependent]
+        /// Types reached through the direct dependents, by level.
+        public let indirect: [[String]]
+        /// For each protocol the project declares and a target conforms to,
+        /// the types that hold the protocol rather than the target. They
+        /// reach the target at runtime whenever it is the conformance passed
+        /// in, which in an app wired through protocols is most of its users.
+        public let viaProtocols: [ProtocolReach]
+        public let features: [String]
+        /// `keel check` findings already in the target's files.
+        public let findings: [Diagnostic]
+        public let suggestions: [String]
+    }
+
+    // MARK: - Analysis
+
+    public func analyse(_ query: String) -> Result {
+        let graph = model.typeGraph
+        let targets = resolve(query)
+        guard !targets.isEmpty else {
+            return Result(
+                query: query, targets: [], direct: [], indirect: [], viaProtocols: [], features: [], findings: [],
+                suggestions: SymbolLookup(model: model).find(query).suggestions
+            )
+        }
+
+        let targetNames = Set(targets.map(\.name))
+        let nodes = Dictionary(graph.nodes.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+
+        // Direct: one row per referring type, every way it refers, first line.
+        let incoming = graph.references.filter { targetNames.contains($0.to) && !targetNames.contains($0.from) }
+        let byType = Dictionary(grouping: incoming, by: \.from)
+        let direct = byType.map { name, references -> Dependent in
+            let sorted = references.sorted { ($0.file, $0.line) < ($1.file, $1.line) }
+            var kinds: [String] = []
+            for reference in sorted where !kinds.contains(reference.kind.displayName) {
+                kinds.append(reference.kind.displayName)
+            }
+            return Dependent(
+                name: name,
+                feature: nodes[name]?.owner.feature,
+                how: kinds,
+                location: sorted[0].location,
+                certain: sorted.contains { $0.support == .observed }
+            )
+        }
+        .sorted { ($0.feature ?? "", $0.name) < ($1.feature ?? "", $1.name) }
+
+        // Indirect: breadth-first over whoever refers to the previous level.
+        var seen = targetNames.union(direct.map(\.name))
+        var frontier = Set(direct.map(\.name))
+        var indirect: [[String]] = []
+        var level = 1
+        while level < depth, !frontier.isEmpty {
+            let next = Set(graph.references.filter { frontier.contains($0.to) }.map(\.from)).subtracting(seen)
+            guard !next.isEmpty else { break }
+            indirect.append(next.sorted())
+            seen.formUnion(next)
+            frontier = next
+            level += 1
+        }
+
+        // Protocols named on a target's declaration that the project declares
+        // itself. A test double is not in the graph, so it cannot appear here.
+        let declaredProtocols = Set(graph.nodes.filter { $0.kind == .protocolType }.map(\.name))
+        let conformed = Set(model.analysis.declaredTypes
+            .filter { declaration in targets.contains { $0.name == declaration.name && $0.path == declaration.path } }
+            .flatMap(\.inheritedTypes))
+            .intersection(declaredProtocols)
+            .subtracting(targetNames)
+        let viaProtocols = conformed.sorted().compactMap { name -> ProtocolReach? in
+            let users = Set(graph.references(to: name).map(\.from))
+                .subtracting(seen)
+                // Other conformances are siblings, not users.
+                .subtracting(graph.references(to: name).filter { $0.kind == .conformance || $0.kind == .inheritsOrConforms }.map(\.from))
+            return users.isEmpty ? nil : ProtocolReach(protocol: name, dependents: users.sorted())
+        }
+
+        let reached = direct.map(\.name) + indirect.flatMap { $0 } + viaProtocols.flatMap(\.dependents)
+        let features = Set(reached.compactMap { nodes[$0]?.owner.feature }).sorted()
+
+        let files = Set(targets.map(\.path))
+        let findings = ProjectChecker(model: model).check()
+            .filter { diagnostic in
+                guard let location = diagnostic.location else { return false }
+                let file = location.split(separator: ":").first.map(String.init) ?? location
+                return files.contains(file)
+            }
+            .ordered()
+
+        return Result(
+            query: query,
+            targets: targets.map { "\($0.name) (\($0.location))" },
+            direct: direct,
+            indirect: indirect,
+            viaProtocols: viaProtocols,
+            features: features,
+            findings: findings,
+            suggestions: []
+        )
+    }
+
+    /// A type name, or a path to a Swift file — absolute, relative to the
+    /// working directory, or relative to the project.
+    func resolve(_ query: String) -> [TypeNode] {
+        let nodes = model.typeGraph.nodes
+        if query.hasSuffix(".swift") {
+            let relative = relativePath(query)
+            return nodes.filter { $0.path == relative || $0.path.hasSuffix("/" + relative) }
+        }
+        return nodes.filter { SymbolLookup.matches($0.name, query) }
+    }
+
+    private func relativePath(_ query: String) -> String {
+        let root = URL(fileURLWithPath: model.rootPath).standardizedFileURL.path
+        let absolute = query.hasPrefix("/")
+            ? URL(fileURLWithPath: query).standardizedFileURL.path
+            : URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+                .appendingPathComponent(query).standardizedFileURL.path
+        if absolute.hasPrefix(root + "/"), FileManager.default.fileExists(atPath: absolute) {
+            return String(absolute.dropFirst(root.count + 1))
+        }
+        return query.hasPrefix("./") ? String(query.dropFirst(2)) : query
+    }
+
+    // MARK: - Text
+
+    /// Direct dependents listed in full before the rest are counted.
+    static let directLimit = 40
+    static let indirectLimit = 20
+
+    public func text(for result: Result) -> String {
+        guard !result.targets.isEmpty else {
+            var line = "\(result.query): no type or Swift file of that name in this project's production code."
+            if !result.suggestions.isEmpty {
+                line += "\n  Did you mean: " + result.suggestions.joined(separator: ", ")
+            }
+            return line + "\n"
+        }
+
+        var lines = ["Changing " + Prose.list(result.targets)]
+        if result.direct.isEmpty && result.viaProtocols.isEmpty {
+            lines.append("  Nothing else in the project's production code refers to it.")
+        } else if result.direct.isEmpty {
+            lines.append("  Nothing refers to it by name; it is reached through its protocols, below.")
+        } else {
+            let reach = "\(Prose.count(result.direct.count, "type")) \(result.direct.count == 1 ? "refers" : "refer") to \(result.targets.count == 1 ? "it" : "them") directly"
+                + (result.indirect.isEmpty ? "" : ", \(result.indirect.reduce(0) { $0 + $1.count }) more through them")
+                + (result.features.isEmpty ? "." : ", across \(Prose.count(result.features.count, "feature")): \(result.features.joined(separator: ", ")).")
+            lines.append("  " + reach)
+        }
+
+        if !result.direct.isEmpty {
+            lines.append("")
+            lines.append("DIRECT")
+            let width = min(result.direct.map(\.name.count).max() ?? 0, 40)
+            for dependent in result.direct.prefix(Self.directLimit) {
+                let name = dependent.name.padding(toLength: max(width, dependent.name.count), withPad: " ", startingAt: 0)
+                let how = dependent.how.joined(separator: ", ") + (dependent.certain ? "" : ", by name only")
+                lines.append("  \(name)  \(dependent.location)  \(how)")
+            }
+            if result.direct.count > Self.directLimit {
+                lines.append("  … and \(result.direct.count - Self.directLimit) more. `--json` lists them all.")
+            }
+        }
+
+        for (index, level) in result.indirect.enumerated() {
+            lines.append("")
+            lines.append("THROUGH THOSE (level \(index + 2), \(level.count))")
+            let shown = level.prefix(Self.indirectLimit).joined(separator: ", ")
+            let hidden = level.count - min(level.count, Self.indirectLimit)
+            lines.append("  " + shown + (hidden > 0 ? ", and \(hidden) more" : ""))
+        }
+
+        for reach in result.viaProtocols {
+            lines.append("")
+            lines.append("THROUGH \(reach.protocol) (\(Prose.count(reach.dependents.count, "type")) \(reach.dependents.count == 1 ? "holds" : "hold") the protocol, and reach this type wherever it is the conformance passed in)")
+            let shown = reach.dependents.prefix(Self.indirectLimit).joined(separator: ", ")
+            let hidden = reach.dependents.count - min(reach.dependents.count, Self.indirectLimit)
+            lines.append("  " + shown + (hidden > 0 ? ", and \(hidden) more" : ""))
+        }
+
+        if !result.findings.isEmpty {
+            lines.append("")
+            lines.append("ALREADY FLAGGED HERE (keel check)")
+            for finding in result.findings {
+                let place = finding.location.map { "\($0)  " } ?? ""
+                lines.append("  \(finding.severity.displayName)  \(place)\(finding.message)  [\(finding.rule)]")
+            }
+        }
+
+        lines.append("")
+        lines.append("References are mentions in source, not calls seen at runtime. Tests are not included.")
+        return lines.joined(separator: "\n") + "\n"
+    }
+}
