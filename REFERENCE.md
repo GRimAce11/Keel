@@ -233,6 +233,31 @@ so following the document and passing the checker cannot come apart.
 > Keel replaces its own `PROJECT.md` without asking, and refuses to replace one
 > it did not write. Pass `--force` if you mean it.
 
+### The same, for an agent's context window
+
+```bash
+keel context                 # one screen of plain text on standard output
+keel context --concerns 0    # findings counted by rule, none listed
+```
+
+`PROJECT.md` is written to be read by a person and runs to tens of kilobytes on
+a real app. `keel context` prints the parts an agent needs before its first
+edit, in a few: the architecture with what each finding rests on, the modules
+and features, where to start reading, the rules, conventions and prohibitions,
+the packages and test targets, and what `keel check` objects to, counted by rule
+with the first ten warnings and every error spelled out with its file and line.
+
+It takes its rules from the same place `PROJECT.md` and `keel check` do, so an
+agent that follows the brief passes the checker. It honours the check baseline
+(`--no-baseline` to count everything), writes nothing, and has no `--ai`: the
+brief is what static analysis found, nothing more.
+
+Point an agent at it from `CLAUDE.md` or `AGENTS.md`:
+
+```markdown
+Before changing this iOS project, run `keel context` and follow its rules.
+```
+
 ---
 
 ## Validating
@@ -668,6 +693,7 @@ Homebrew's own policy recommends until then.
 | ✅ | Unified dependency graph | done |
 | ✅ | Relationship-aware architecture | done |
 | ✅ | `keel check` against real boundaries | done |
+| ✅ | `keel context` for coding agents | done |
 | ✅ | Canonical evidence model | done |
 | ✅ | AI interprets relationships | done |
 | ✅ | Interactive architecture explorer | done |
