@@ -80,7 +80,7 @@ struct Diff: ParsableCommand {
                     ? worktree
                     : worktree.appendingPathComponent(relativePath)
                 do {
-                    return try ProjectScanner(root: directory, platform: platformOption.platform).scan()
+                    return try ProjectScanner(root: directory, platform: try platformOption.resolved()).scan()
                 } catch {
                     // A revision from before the project existed is a real
                     // answer, not a crash.
@@ -91,7 +91,7 @@ struct Diff: ParsableCommand {
 
         let before = try scan(comparison.before)
         let after = try comparison.after.map(scan)
-            ?? ProjectScanner(root: root, platform: platformOption.platform).scan()
+            ?? ProjectScanner(root: root, platform: try platformOption.resolved()).scan()
 
         return ArchitectureDelta(before: before, after: after)
     }

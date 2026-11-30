@@ -55,7 +55,8 @@ jobs:
 
       - name: Install with install.sh and run it
         # The way users will: from the archive, into a home directory, with no
-        # Swift on the path. Then read a small Android project and an iOS one.
+        # Swift on the path. Then read a small Android project, and check that
+        # an iOS one is refused.
         run: |
           home=$(mktemp -d)
           env -i HOME="$home" PATH=/usr/bin:/bin KEEL_ARCHIVE="$PWD/keel-linux-${{ matrix.arch }}.tar.gz" sh ./install.sh
@@ -71,7 +72,12 @@ jobs:
           "$keel" context "$app"
           "$keel" where CartViewModel --path "$app"
 
-          cd "$(mktemp -d)" && "$keel" new Probe --yes --minimal && "$keel" inspect Probe
+          # Linux reads Android only: an iOS project is refused, with a reason.
+          ios=$(mktemp -d)
+          mkdir -p "$ios/Shop.xcodeproj"
+          printf '{ objectVersion = 77; objects = { }; }\n' > "$ios/Shop.xcodeproj/project.pbxproj"
+          if "$keel" context "$ios" 2> err.txt; then echo "an iOS project was read on Linux"; exit 1; fi
+          grep -q "iOS projects are read on macOS" err.txt
 
       - uses: actions/upload-artifact@v4
         with:

@@ -27,7 +27,7 @@ struct Where: ParsableCommand {
     var json = false
 
     func run() throws {
-        let model = try ProjectLoader.load(path, platform: platformOption.platform)
+        let model = try ProjectLoader.load(path, platform: try platformOption.resolved())
         let lookup = SymbolLookup(model: model)
         let results = names.map(lookup.find)
 

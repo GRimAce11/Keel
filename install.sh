@@ -3,9 +3,10 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/GRimAce11/Keel/main/install.sh | sh
 #
-# On macOS it uses Homebrew. On Linux (and Windows through WSL) it downloads
-# the release binary for this machine, checks its SHA-256, and installs it
-# under ~/.local, without sudo. The same binary reads iOS and Android projects.
+# On macOS it uses Homebrew, and Keel reads iOS and Android projects. On Linux
+# (and Windows through WSL) it downloads the release binary for this machine,
+# checks its SHA-256 and installs it under ~/.local, without sudo; there Keel
+# reads Android projects, since iOS projects need a Mac.
 #
 # Settings, all optional:
 #   KEEL_VERSION   a release tag such as v1.9.0 (default: the latest release)
@@ -22,7 +23,7 @@ fail() { printf 'keel install: %s\n' "$*" >&2; exit 1; }
 case "$(uname -s)" in
   Darwin)
     if command -v brew >/dev/null 2>&1; then
-      say "macOS: installing with Homebrew."
+      say "macOS: installing with Homebrew. Keel reads iOS and Android projects here."
       brew install GRimAce11/tap/keel
       exit 0
     fi
@@ -94,4 +95,5 @@ case ":$PATH:" in
   *":$bin_dir:"*) ;;
   *) say "Add $bin_dir to your PATH, for example: echo 'export PATH=\"$bin_dir:\$PATH\"' >> ~/.bashrc" ;;
 esac
-say "Try it: cd your-app && keel context"
+say "This build reads Android projects; iOS projects are read on macOS."
+say "Try it: cd your-app/android && keel context"

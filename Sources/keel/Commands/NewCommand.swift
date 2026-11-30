@@ -75,6 +75,7 @@ struct New: ParsableCommand {
     var noExampleFeature = false
 
     func run() throws {
+        try HostPlatforms.requireMac("`keel new`")
         let console = Console.shared
 
         let projectName: ProjectName

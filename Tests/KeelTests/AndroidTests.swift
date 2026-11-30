@@ -350,6 +350,26 @@ struct AndroidTests {
         #expect(android.alsoFound == nil)
     }
 
+    @Test("A server that reads Android only refuses platform ios and reads Android in a monorepo")
+    func androidOnlyServer() throws {
+        let (root, cleanup) = try Self.project()
+        defer { cleanup() }
+        let monorepo = root.deletingLastPathComponent()
+        let ios = monorepo.appendingPathComponent("ios/Shop.xcodeproj")
+        try FileManager.default.createDirectory(at: ios, withIntermediateDirectories: true)
+        try "// !$*UTF8*$!\n{ objectVersion = 77; objects = { }; rootObject = X; }\n"
+            .write(to: ios.appendingPathComponent("project.pbxproj"), atomically: true, encoding: .utf8)
+
+        let server = MCPServer(workingDirectory: monorepo, readsIOS: false)
+        func call(_ arguments: String) -> String {
+            server.handle(#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"keel_context","arguments":"# + arguments + "}}") ?? ""
+        }
+        #expect(call("{}").contains("Shop · Android"))
+        let refused = call(#"{"platform":"ios"}"#)
+        #expect(refused.contains("needs macOS"))
+        #expect(refused.contains(#""isError":true"#))
+    }
+
     @Test("The MCP server reads Android projects, and rescans when Kotlin changes")
     func servesAndroid() throws {
         let (root, cleanup) = try Self.project()

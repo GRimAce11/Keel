@@ -28,7 +28,7 @@ struct Doctor: ParsableCommand {
 
         // A project is optional: `keel doctor` in an empty directory is a
         // reasonable way to ask whether the machine is ready at all.
-        let model = try? ProjectScanner(root: root, platform: platformOption.platform).scan()
+        let model = try? ProjectScanner(root: root, platform: try platformOption.resolved()).scan()
         let diagnostics = KeelKit.Doctor(model: model).diagnose()
 
         if json {

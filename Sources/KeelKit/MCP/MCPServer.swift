@@ -34,9 +34,13 @@ public final class MCPServer {
 
     /// - Parameter workingDirectory: where a tool call without `path` looks.
     ///   An MCP client starts the server in the project it is working on.
-    public init(workingDirectory: URL, platform: Platform? = nil) {
+    /// False on a host that reads Android only (the Linux build).
+    private let readsIOS: Bool
+
+    public init(workingDirectory: URL, platform: Platform? = nil, readsIOS: Bool = true) {
         self.workingDirectory = workingDirectory
         self.defaultPlatform = platform
+        self.readsIOS = readsIOS
     }
 
     // MARK: - Messages
@@ -198,7 +202,13 @@ public final class MCPServer {
         let root = projectRoot(arguments["path"]?.string)
         let model: ProjectModel
         do {
-            let platform = arguments["platform"]?.string.flatMap(Platform.init(rawValue:)) ?? defaultPlatform
+            var platform = arguments["platform"]?.string.flatMap(Platform.init(rawValue:)) ?? defaultPlatform
+            if !readsIOS {
+                if platform == .iOS {
+                    return Self.toolResult("Reading iOS projects needs macOS. This Keel runs on Linux and reads Android projects.", isError: true)
+                }
+                platform = .android
+            }
             model = try self.model(at: root, platform: platform)
         } catch let error as ProjectScanner.ScanError {
             return Self.toolResult(error.description, isError: true)
