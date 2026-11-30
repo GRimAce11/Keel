@@ -291,6 +291,37 @@ Both read the type graph and carry its limits, which `impact` prints: a
 reference is a mention in source, not a call seen at runtime, and tests are not
 in the graph. Both take `--json`.
 
+### As tools an agent calls: `keel mcp`
+
+```bash
+claude mcp add keel -- keel mcp           # Claude Code
+keel mcp --path ~/Code/SomeApp            # any MCP client, over stdio
+```
+
+`keel mcp` speaks the Model Context Protocol over standard input and output and
+offers four tools:
+
+| Tool | What it answers |
+|---|---|
+| `keel_context` | The one-screen brief (`concerns` to change how many warnings are listed) |
+| `keel_where` | Where types are declared and what uses them (`names`: an array) |
+| `keel_impact` | What a change to a type or file can reach (`target`, `depth`) |
+| `keel_check` | Every finding, with `limit` and `explain` |
+
+Each takes an optional `path`, which defaults to the directory the server was
+started in, so an agent started in a project needs no arguments beyond the
+question.
+
+**The difference from running the commands is memory.** A server keeps each
+project's analysis and rescans only when a Swift file, `Package.resolved` or an
+Xcode project changes: size and modification time, compared on every call,
+with build output and vendored folders skipped. On a 281-file app the first
+question takes about two seconds and the next ones take only as long as the
+answer. A type the agent has just written is found on the next call.
+
+Every tool is read-only and marked so, none of them runs an agent, and nothing
+but protocol messages reaches standard output.
+
 ---
 
 ## Validating
@@ -728,6 +759,7 @@ Homebrew's own policy recommends until then.
 | ✅ | `keel check` against real boundaries | done |
 | ✅ | `keel context` for coding agents | done |
 | ✅ | `keel where` and `keel impact` | done |
+| ✅ | `keel mcp` | done |
 | ✅ | Canonical evidence model | done |
 | ✅ | AI interprets relationships | done |
 | ✅ | Interactive architecture explorer | done |

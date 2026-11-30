@@ -53,13 +53,18 @@ struct CLIRunner {
     ///   Tests that touch the AI layer must point `XDG_CONFIG_HOME` somewhere
     ///   disposable — reading the real config could select, and then run, an
     ///   agent belonging to whoever is running the suite.
+    /// - Parameter input: written to standard input, which is then closed.
     static func run(
         _ arguments: [String],
-        environment: [String: String] = [:]
+        environment: [String: String] = [:],
+        input: String? = nil
     ) throws -> Result {
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments
+
+        let inPipe = Pipe()
+        if input != nil { process.standardInput = inPipe }
 
         if !environment.isEmpty {
             var merged = ProcessInfo.processInfo.environment
@@ -73,6 +78,10 @@ struct CLIRunner {
         process.standardError = errPipe
 
         try process.run()
+        if let input {
+            inPipe.fileHandleForWriting.write(Data(input.utf8))
+            try inPipe.fileHandleForWriting.close()
+        }
         let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
         let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
@@ -107,7 +116,7 @@ struct CLITests {
 
         // Every command is advertised from the first release, so `--help`
         // describes the whole tool rather than only the finished parts.
-        for command in ["new", "document", "inspect", "context", "where", "impact", "check", "doctor", "ai"] {
+        for command in ["new", "document", "inspect", "context", "where", "impact", "mcp", "check", "doctor", "ai"] {
             #expect(result.combinedOutput.contains(command), "help should mention \(command)")
         }
     }
@@ -133,7 +142,7 @@ struct CLITests {
 
     @Test(
         "Every command is implemented",
-        arguments: ["new", "document", "inspect", "context", "where", "impact", "check", "doctor", "ai"]
+        arguments: ["new", "document", "inspect", "context", "where", "impact", "mcp", "check", "doctor", "ai"]
     )
     func noCommandClaimsToBeUnimplemented(command: String) throws {
         // The Unimplemented helper is gone. This is what stops it coming back
@@ -222,6 +231,24 @@ struct CLITests {
             let result = try CLIRunner.run(arguments)
             #expect(result.succeeded, "`keel \(arguments.joined(separator: " "))` exited \(result.exitCode)")
         }
+    }
+
+    @Test("mcp answers over stdin and stdout, and exits when stdin closes")
+    func servesMCP() throws {
+        let input = [
+            #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#,
+            #"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+            #"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
+        ].joined(separator: "\n") + "\n"
+        let result = try CLIRunner.run(["mcp"], input: input)
+
+        #expect(result.succeeded)
+        let lines = result.standardOutput.split(separator: "\n")
+        // Two requests, two responses; the notification gets none, and
+        // nothing else may reach standard output.
+        #expect(lines.count == 2)
+        #expect(lines.allSatisfy { $0.hasPrefix("{") })
+        #expect(lines.last?.contains("keel_impact") == true)
     }
 
     @Test("A rule's rationale is printed once, however many times it fires")
