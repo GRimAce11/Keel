@@ -1,4 +1,11 @@
 import Foundation
+#if canImport(Glibc)
+// `isatty` and `ioctl` come from the C library, which Foundation brings in
+// on Apple platforms and does not on Linux.
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#endif
 
 /// Supplies answers to the questions `keel new` asks.
 ///
