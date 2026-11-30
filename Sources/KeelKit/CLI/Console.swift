@@ -27,7 +27,7 @@ public struct Console: Sendable {
     static let maximumProseWidth = 100
 
     init() {
-        let isTTY = isatty(fileno(stdout)) == 1
+        let isTTY = isatty(STDOUT_FILENO) == 1
         let noColorRequested = ProcessInfo.processInfo.environment["NO_COLOR"] != nil
         self.useColor = isTTY && !noColorRequested
         self.width = Self.detectedWidth()

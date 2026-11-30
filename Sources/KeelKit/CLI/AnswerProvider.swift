@@ -71,7 +71,7 @@ public struct InteractivePrompt: AnswerProvider {
 
     /// Whether a human is actually there to answer.
     public static var isAvailable: Bool {
-        isatty(fileno(stdin)) == 1
+        isatty(STDIN_FILENO) == 1
     }
 
     public func text(_ question: String, default defaultValue: String) -> String {
