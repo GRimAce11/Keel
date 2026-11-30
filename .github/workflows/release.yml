@@ -1,0 +1,96 @@
+name: Release binaries
+
+# Linux binaries for every release, so Keel runs where most Android developers
+# work: Linux, and Windows through WSL. macOS keeps its Homebrew bottles.
+#
+# On a pull request that touches this file or install.sh, the binaries are
+# built and installed with install.sh, but nothing is uploaded: the release
+# path is tested before a release depends on it.
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - install.sh
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    # Jammy's glibc (2.35) is the oldest a binary built here needs, so it runs
+    # on Ubuntu 22.04 and newer, Debian 12, Fedora 36+ and WSL's default Ubuntu.
+    container: swift:6.1-jammy
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        # The Swift runtime goes inside the binary, so users need no Swift.
+        run: swift build -c release --static-swift-stdlib
+
+      - name: Package
+        run: |
+          dir=keel-linux-${{ matrix.arch }}
+          mkdir -p "$dir"
+          cp .build/release/keel "$dir/"
+          # The templates `keel new` writes from, which Bundle.module looks
+          # for beside the binary.
+          cp -R .build/release/Keel_KeelKit.resources "$dir/"
+          cp LICENSE README.md "$dir/"
+          tar czf "$dir.tar.gz" "$dir"
+          sha256sum "$dir.tar.gz" > "$dir.tar.gz.sha256"
+          cat "$dir.tar.gz.sha256"
+
+      - name: Install with install.sh and run it
+        # The way users will: from the archive, into a home directory, with no
+        # Swift on the path. Then read a small Android project and an iOS one.
+        run: |
+          home=$(mktemp -d)
+          env -i HOME="$home" PATH=/usr/bin:/bin KEEL_ARCHIVE="$PWD/keel-linux-${{ matrix.arch }}.tar.gz" sh ./install.sh
+          keel="$home/.local/bin/keel"
+          "$keel" --version
+
+          app=$(mktemp -d)/android
+          mkdir -p "$app/app/src/main/java/com/acme/shop/feature/cart"
+          printf 'rootProject.name = "Shop"\ninclude(":app")\n' > "$app/settings.gradle.kts"
+          printf 'plugins { id("com.android.application") }\n' > "$app/app/build.gradle.kts"
+          printf 'package com.acme.shop.feature.cart\nclass CartViewModel(val repository: CartRepository) : ViewModel()\ninterface CartRepository\n' \
+            > "$app/app/src/main/java/com/acme/shop/feature/cart/CartViewModel.kt"
+          "$keel" context "$app"
+          "$keel" where CartViewModel --path "$app"
+
+          cd "$(mktemp -d)" && "$keel" new Probe --yes --minimal && "$keel" inspect Probe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keel-linux-${{ matrix.arch }}
+          path: keel-linux-${{ matrix.arch }}.tar.gz*
+
+  publish:
+    name: Attach to the release
+    if: github.event_name == 'release'
+    needs: linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l dist
+          gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber -R "${{ github.repository }}"
