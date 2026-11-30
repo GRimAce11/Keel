@@ -151,7 +151,7 @@ struct PrivacyTests {
         }
     }
 
-    @Test("--no-ai produces exactly what no configuration produces")
+    @Test("--no-ai produces exactly what no configuration produces", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func noAIIsDeterministic() throws {
         try withProjectContainingSecret("unused") { root, model in
             let plain = ProjectDocument(model: model).markdown()
