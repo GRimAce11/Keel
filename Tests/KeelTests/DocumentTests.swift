@@ -566,7 +566,7 @@ struct DocumentAICommandTests {
         return try body(outcome.projectDirectory, ["XDG_CONFIG_HOME": emptyConfig.path])
     }
 
-    @Test("--show-prompt prints what would be sent and sends nothing")
+    @Test("--show-prompt prints what would be sent and sends nothing", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func showsPromptWithoutSending() throws {
         try withProject { root, environment in
             let result = try CLIRunner.run(
@@ -584,7 +584,7 @@ struct DocumentAICommandTests {
         }
     }
 
-    @Test("--ai without a selected agent stops rather than quietly writing the plain document")
+    @Test("--ai without a selected agent stops rather than quietly writing the plain document", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func refusesWithoutAnAgent() throws {
         try withProject { root, environment in
             let result = try CLIRunner.run(

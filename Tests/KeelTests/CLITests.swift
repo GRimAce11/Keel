@@ -345,7 +345,7 @@ struct CLITests {
         #expect(occurrences(of: rationale) == 1, "the rationale was printed more than once")
     }
 
-    @Test("JSON output stays machine-readable and free of interactive noise")
+    @Test("JSON output stays machine-readable and free of interactive noise", .enabled(if: CLIRunner.hostReadsIOS, "The binary reads iOS projects on macOS only"))
     func jsonStaysClean() throws {
         let destination = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("keel-json-\(UUID().uuidString)")
