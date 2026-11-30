@@ -24,6 +24,12 @@ Keel itself may take a dependency where the alternative is worse: it uses
 swift-syntax and tree-sitter (for Kotlin), because regex cannot reliably tell
 a conformance from the same words in a comment. That bar is high — argue the case in an issue first.
 
+**Linux reads Android, macOS reads both.** CI builds and tests on Linux as
+well as macOS. Code that reads projects must build there, so no Apple-only
+API outside `#if os(macOS)`; anything that writes or runs Xcode projects
+stays on macOS. A CLI test that runs an iOS project through the binary is
+marked `.enabled(if: CLIRunner.hostReadsIOS)`.
+
 **No AI requirement in a core command.** `keel new`, `inspect`, `context`,
 `where`, `impact`, `check`, `diff`, `document`, `doctor` and `mcp` must all work
 with no agent installed, no account, no API key and no network. AI is an
