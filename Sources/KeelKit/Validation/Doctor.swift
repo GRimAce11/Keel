@@ -20,8 +20,12 @@ public struct Doctor {
 
     public func diagnose() -> [Diagnostic] {
         var diagnostics: [Diagnostic] = []
-        diagnostics += swiftToolchain()
-        diagnostics += xcode()
+        // An Android project needs neither Swift nor Xcode: Keel reads it, and
+        // Gradle builds it. Asking for Xcode there is a failure nobody can fix.
+        if model?.platform != .android {
+            diagnostics += swiftToolchain()
+            diagnostics += xcode()
+        }
         diagnostics += git()
         diagnostics += project()
         return diagnostics
@@ -56,6 +60,18 @@ public struct Doctor {
     }
 
     private func xcode() -> [Diagnostic] {
+        #if !os(macOS)
+        // Keel reads an iOS project anywhere; only building one needs a Mac.
+        guard model != nil else { return [] }
+        return [
+            Diagnostic(
+                rule: "xcode-unavailable",
+                severity: .warning,
+                message: "Xcode is not available on this system.",
+                detail: "Keel can read this iOS project here, but building or running it needs a Mac with Xcode."
+            )
+        ]
+        #else
         let selected = Shell.run("xcode-select", ["-p"])
         guard selected.succeeded else {
             return [
@@ -84,6 +100,7 @@ public struct Doctor {
         }
 
         return []
+        #endif
     }
 
     private func git() -> [Diagnostic] {
