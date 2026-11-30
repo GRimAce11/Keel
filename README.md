@@ -33,6 +33,7 @@ keel explore     # walk through it, without knowing which flag to type
 keel inspect     # what it is made of, and the architecture that implies
 keel check       # where it breaks its own rules
 keel document    # write all of that down as PROJECT.md
+keel context     # the same, cut to one screen for a coding agent
 ```
 
 <div align="center">
@@ -77,7 +78,47 @@ reason to reach for Keel is the codebase you have already got.
 | `keel add feature` | Generate a feature into an existing project |
 | `keel ai` | Choose which local AI agent Keel may use |
 
-Each takes a path and defaults to the working directory. `--help` on any of them.
+Each reads the working directory unless you point it elsewhere: a path as the
+first argument, or `--path` for `where`, `impact` and `mcp`, whose first argument
+is the question. `--help` on any of them.
+
+## With a coding agent
+
+An agent starting on an iOS project spends its first tokens finding out what
+the project is, and most of the rest searching for types and reading the files
+they are in. Keel already knows the answers, with the file and line behind
+each, and gives them in a fraction of the space:
+
+| Question | Keel | Without it |
+|---|---|---|
+| What is this project, and what are its rules? `keel context` | 6.1 KB | 65 KB `PROJECT.md`, or 2.5 MB of source |
+| Where is `APIClient`, and what uses it? `keel where APIClient` | 368 bytes | 13.8 KB to read the file |
+| What will changing it reach? `keel impact APIClient` | 1.4 KB | 484 KB to read the 33 files that use it |
+
+<sub>Measured on a 281-file, 61,556-line SwiftUI app.</sub>
+
+**As MCP tools**, so the agent calls them directly and the project stays in
+memory between questions:
+
+```bash
+claude mcp add keel -- keel mcp
+```
+
+`keel mcp` offers `keel_context`, `keel_where`, `keel_impact` and `keel_check`.
+It rescans only when a Swift file or the Xcode project changes, so the first
+question takes a couple of seconds and the rest take as long as the answer.
+
+**Or as commands**, with one line in `CLAUDE.md` or `AGENTS.md`:
+
+```markdown
+Before changing this iOS project, run `keel context` and follow its rules.
+Use `keel where <Type>` instead of searching, and `keel impact <Type>` before
+changing a type other code uses.
+```
+
+Either way the agent gets what static analysis found and nothing more: every
+tool is read-only, and Keel does not run the agent or send it anything. The
+agent asks; Keel answers from the files.
 
 ## In CI
 
@@ -127,12 +168,14 @@ keel document --ai            # add an interpretation to PROJECT.md
 | **Network access** | None, ever, except an agent you selected running under `--ai` |
 | **Telemetry** | None |
 | **Accounts or keys** | None. Keel has no account and reads no API key |
-| **Core commands** | `new`, `inspect`, `document`, `check`, `doctor`, `add` are fully offline |
+| **Core commands** | All of them are fully offline: `inspect`, `context`, `where`, `impact`, `check`, `diff`, `document`, `doctor`, `new`, `add` |
+| **`keel mcp`** | Talks only to the agent that started it, over standard input and output. No port, no network |
 
 ## More
 
 **[REFERENCE.md](REFERENCE.md)** — how each verdict is reached, what `check`
-calls an error and what it only suspects, what an agent is allowed to add, and
+calls an error and what it only suspects, what `context`, `where`, `impact` and
+the MCP tools return, what an agent is allowed to add, and
 [what Keel cannot tell you](REFERENCE.md#what-keel-cannot-tell-you).
 
 **[CONTRIBUTING.md](CONTRIBUTING.md)** — including the few things Keel refuses on

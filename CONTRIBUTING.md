@@ -24,10 +24,14 @@ Keel itself may take a dependency where the alternative is worse: it uses
 swift-syntax, because regex cannot reliably tell a conformance from the same
 words in a comment. That bar is high — argue the case in an issue first.
 
-**No AI requirement in a core command.** `keel new`, `inspect`, `document`,
-`check` and `doctor` must all work with no agent installed, no account, no API
-key and no network. AI is an optional interpretation layer, never a
-foundation.
+**No AI requirement in a core command.** `keel new`, `inspect`, `context`,
+`where`, `impact`, `check`, `diff`, `document`, `doctor` and `mcp` must all work
+with no agent installed, no account, no API key and no network. AI is an
+optional interpretation layer, never a foundation.
+
+**Serving an agent is not running one.** `keel mcp` answers the agent that
+started it, over stdio, with what static analysis found. It must stay
+read-only, open no port, and never call an agent itself.
 
 **No silent AI invocation.** Keel may detect installed agents. It may never
 run one because it happens to exist. Selection is explicit, every time.
