@@ -665,9 +665,13 @@ package. Neither can see across a language boundary into Objective-C.
 
 **No build means no compiler.** Working on a project that does not compile is the
 point, and the cost is that Keel resolves names the way the language does
-*approximately*: a bare name reaches top-level types and nested ones only from
-inside their scope. Two types sharing a name resolve to one of them, and the
-finding says it was a name match rather than a resolution.
+*approximately*, in the compiler's order: a bare name means a type nested in the
+enclosing type first, then in each type around that, then a top-level type. A
+nested type is reached only from inside its scope, a type declared in an
+extension is nested in the type it extends, and a `private` or `fileprivate`
+type is never matched from another file. So every `Codable` type's own
+`CodingKeys` stays its own. Two visible types sharing a name resolve to one of
+them, and the finding says it was a name match rather than a resolution.
 
 **It has no opinion about your architecture.** It reports what is there. The only
 direction it will call wrong is one the project itself establishes — code in

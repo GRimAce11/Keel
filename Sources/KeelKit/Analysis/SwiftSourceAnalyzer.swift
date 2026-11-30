@@ -83,10 +83,12 @@ private final class DeclarationVisitor: SyntaxVisitor {
 
     /// Who a mention belongs to, innermost first.
     ///
-    /// Kept apart from `enclosingTypeNames` because extensions belong on this
-    /// stack and not on that one: `extension Profile { }` is where a reference
-    /// is written, but it is not a namespace that renames the types declared
-    /// inside it.
+    /// Kept apart from `enclosingTypeNames` because the two differ for the
+    /// extension itself: a mention in `extension Profile { }` belongs to
+    /// `Profile`, while the extension is recorded as a declaration of its own.
+    /// A type declared *inside* an extension is nested in the extended type,
+    /// as it is to the compiler: `extension Profile { enum Kind {} }` declares
+    /// `Profile.Kind`, not a top-level `Kind`.
     private var referenceOwners: [String] = []
 
     init(path: String, converter: SourceLocationConverter) {
@@ -174,10 +176,15 @@ private final class DeclarationVisitor: SyntaxVisitor {
                    referenceOwner: extended)
         recordGenerics(nil, node.genericWhereClause, owner: extended)
         referenceOwners.append(extended)
+        // Types declared in here are nested in the extended type. Filing a
+        // `CodingKeys` declared in `extension ProjectList` as top-level let it
+        // win a bare `CodingKeys` written in every other Codable type.
+        enclosingTypeNames.append(extended)
         return .visitChildren
     }
 
     override func visitPost(_ node: ExtensionDeclSyntax) {
+        if !enclosingTypeNames.isEmpty { enclosingTypeNames.removeLast() }
         if !referenceOwners.isEmpty { referenceOwners.removeLast() }
     }
 

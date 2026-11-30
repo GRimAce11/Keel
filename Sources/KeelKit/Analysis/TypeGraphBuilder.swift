@@ -158,28 +158,44 @@ struct TypeGraphBuilder {
         bySimpleName: [String: [TypeDeclaration]]
     ) -> [TypeReference] {
         /// Every declaration a written name could mean, following Swift's own
-        /// visibility rules closely enough not to invent edges.
+        /// lookup closely enough not to invent edges.
         ///
-        /// A bare name reaches top-level types, and reaches a nested type only
-        /// from inside the type that nests it. Without that second half, a
-        /// project with an `L10n.App` would have every `struct MyApp: App`
-        /// reported as conforming to it — a bare `App` matching a nested
-        /// declaration it cannot actually see.
-        func candidates(for written: String, within subject: String?) -> [TypeDeclaration] {
-            if let exact = byQualifiedName[written] { return exact }
+        /// In the compiler's order: the types nested in the enclosing type,
+        /// then in each type enclosing that, outwards; then a declaration
+        /// whose full name is what was written; then a top-level type of that
+        /// name. The nested scope has to come first. Every hand-written
+        /// `Codable` type declares its own `CodingKeys`, and a bare
+        /// `CodingKeys` inside one means that one, whatever else in the
+        /// project carries the name.
+        ///
+        /// A bare name reaches a nested type only from inside the type that
+        /// nests it. Without that, a project with an `L10n.App` would have
+        /// every `struct MyApp: App` reported as conforming to it.
+        ///
+        /// A `private` or `fileprivate` type is visible only in its own file,
+        /// so one declared elsewhere is never a candidate.
+        func candidates(for written: String, within subject: String?, in path: String) -> [TypeDeclaration] {
+            func visible(_ declarations: [TypeDeclaration]?) -> [TypeDeclaration] {
+                (declarations ?? []).filter { declaration in
+                    declaration.path == path
+                        || !["private", "fileprivate"].contains(declaration.accessLevel ?? "")
+                }
+            }
 
             if let subject {
-                // Innermost scope first, then outwards, which is the order the
-                // compiler resolves in.
                 var scope = subject
                 while !scope.isEmpty {
-                    if let nested = byQualifiedName[scope + "." + written] { return nested }
+                    let nested = visible(byQualifiedName[scope + "." + written])
+                    if !nested.isEmpty { return nested }
                     guard let dot = scope.lastIndex(of: ".") else { break }
                     scope = String(scope[scope.startIndex..<dot])
                 }
             }
 
-            return (bySimpleName[TypeName.simple(of: written)] ?? [])
+            let exact = visible(byQualifiedName[written])
+            if !exact.isEmpty { return exact }
+
+            return visible(bySimpleName[TypeName.simple(of: written)])
                 .filter { !$0.name.contains(".") }
         }
 
@@ -188,9 +204,10 @@ struct TypeGraphBuilder {
 
         for file in inputs.analysis.files {
             for usage in file.references {
-                guard let subject = candidates(for: usage.owner, within: nil).first else { continue }
+                guard let subject = Self.preferred(candidates(for: usage.owner, within: nil, in: file.path), declaredIn: file.path)
+                else { continue }
 
-                let matches = candidates(for: usage.referenced, within: subject.name)
+                let matches = candidates(for: usage.referenced, within: subject.name, in: file.path)
                 guard let object = Self.preferred(matches, declaredIn: file.path) else { continue }
                 // A type and the types nested inside it are one component, not
                 // two that depend on each other. `AuthManager` naming its own
