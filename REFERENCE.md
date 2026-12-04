@@ -81,8 +81,10 @@ evidence that merely sets the scene — how many views exist, when the question 
 where their state lives — is counted as neither.
 
 Nothing is inferred from a name where a relationship can answer instead. A
-composition root is a type that *builds* the app's services, not a type called
-`*Container`; a project can be full of view models and still have every view
+composition root is a type that *builds* the services other types are handed,
+not a type called `*Container`. Building the values your own initializer takes,
+as a `static let demo` fixture does, does not count, and when several types
+qualify the one that builds the most is named. A project can be full of view models and still have every view
 holding its own repository, and Keel reports that rather than the name.
 
 Where the evidence settles nothing, the answer is `Undetermined` rather than the

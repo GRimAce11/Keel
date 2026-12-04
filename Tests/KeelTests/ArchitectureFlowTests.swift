@@ -216,6 +216,26 @@ struct ArchitectureFlowTests {
         })
     }
 
+    @Test("Views using Models runs inwards; only the way back is a crossing")
+    func readsViewsAndModelsAsLayers() {
+        let architecture = detect(
+            features: [feature("Profile", layers: ["Models", "Views"])],
+            [
+                "App/Features/Profile/Models/Profile.swift": "struct Profile {}\n",
+                "App/Features/Profile/Views/ProfileView.swift": """
+                    struct ProfileView { let profile: Profile }
+                    extension Profile { var screen: ProfileView? { nil } }
+                    """,
+            ]
+        )
+
+        let crossings = architecture.layerBoundaries.evidence
+            .filter { $0.statement.contains("points back outwards") }
+        #expect(crossings.count == 1)
+        #expect(crossings.first?.statement.hasPrefix("Models → Views") == true)
+        #expect(crossings.first?.statement.contains("extension outside") == true)
+    }
+
     @Test("Layers Keel cannot place are left undetermined rather than ranked")
     func refusesToRankUnfamiliarLayers() {
         let architecture = detect(

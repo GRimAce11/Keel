@@ -35,18 +35,23 @@ struct ArchitectureDetector {
     /// it is a shortcut rather than an inversion, and `presentationFlow`
     /// already reports it in the terms that make it worth knowing.
     ///
+    /// Folder names that mean the same layer are read as one, so
+    /// `Views → Models` is `Presentation → Domain` and not a crossing.
+    ///
     /// Only these names are placed. A project dividing its features into
     /// `Engine` and `Adapters` gets `undetermined` rather than an invented
     /// ranking — Keel has no way to know which of those sits inside the other.
+    private static let canonicalLayers: [String: String] = [
+        "presentation": "presentation", "ui": "presentation",
+        "view": "presentation", "views": "presentation",
+        "data": "data",
+        "domain": "domain", "model": "domain", "models": "domain",
+    ]
+
     private static let layerDependencies: [String: Set<String>] = [
         "presentation": ["domain", "data"],
-        "ui": ["domain", "data"],
-        "view": ["domain", "data"],
-        "views": ["domain", "data"],
         "data": ["domain"],
         "domain": [],
-        "model": [],
-        "models": [],
     ]
 
     /// Types that bridge SwiftUI and UIKit, by conformance or by superclass.
@@ -366,8 +371,8 @@ struct ArchitectureDetector {
     private func layerBoundaries() -> Finding<LayerBoundaries> {
         let edges = dependencies.edges(at: .layer)
         let placed = edges.filter {
-            Self.layerDependencies[$0.from.lowercased()] != nil
-                && Self.layerDependencies[$0.to.lowercased()] != nil
+            Self.canonicalLayers[$0.from.lowercased()] != nil
+                && Self.canonicalLayers[$0.to.lowercased()] != nil
         }
 
         guard !placed.isEmpty else {
@@ -384,7 +389,11 @@ struct ArchitectureDetector {
         }
 
         let crossed = placed.filter { edge in
-            !(Self.layerDependencies[edge.from.lowercased()] ?? []).contains(edge.to.lowercased())
+            guard let from = Self.canonicalLayers[edge.from.lowercased()],
+                  let to = Self.canonicalLayers[edge.to.lowercased()],
+                  from != to
+            else { return false }
+            return !(Self.layerDependencies[from] ?? []).contains(to)
         }
 
         guard !crossed.isEmpty else {
@@ -399,9 +408,14 @@ struct ArchitectureDetector {
 
         return Finding(
             value: .crossed,
-            evidence: crossed.map { edge in
-                .init("\(edge.from) → \(edge.to) points back outwards "
-                      + "(\(Prose.count(edge.evidence.count, "reference"))).",
+            evidence: crossed.map { edge -> ArchitectureEvidence in
+                // A type belongs to the layer that declares it, so a line in
+                // an extension kept elsewhere would otherwise look misfiled.
+                let elsewhere = edge.evidence.allSatisfy { $0.from.file != nil && $0.from.file != $0.file }
+                return .init("\(edge.from) → \(edge.to) points back outwards "
+                      + "(\(Prose.count(edge.evidence.count, "reference"))"
+                      + (elsewhere ? ", written in an extension outside the type's own file" : "")
+                      + ").",
                       basis: .structuralRelationship, locations: edge.evidence.map(\.location))
             } + placed
                 .filter { edge in
@@ -755,8 +769,9 @@ struct ArchitectureDetector {
     /// nothing is not a composition root, and a type called `AppState` that
     /// builds the whole object graph is one. So the test is structural — does
     /// something construct several of the project's own services, and do other
-    /// types take those same services as initializer parameters. A name is
-    /// used only to break ties between two types that both qualify.
+    /// types take those same services as initializer parameters. When several
+    /// qualify, the one that builds the most wins; a name only breaks an exact
+    /// tie, so the answer is stable.
     private func wiring() -> (finding: Finding<DependencyWiring>, root: String?) {
         let injected = Set(
             typeGraph.references
@@ -776,29 +791,53 @@ struct ArchitectureDetector {
         )
         let injectable = injected.union(standingInFor)
 
-        // Who builds the things other types are handed.
+        // Which types take each one as an initializer parameter — directly, or
+        // through a protocol or superclass it stands in for.
+        var takers: [String: Set<String>] = [:]
+        for reference in typeGraph.references where reference.kind == .initializerDependency {
+            takers[reference.to, default: []].insert(reference.from)
+        }
+        var standsInFor: [String: Set<String>] = [:]
+        for reference in typeGraph.references
+        where (reference.kind == .conformance || reference.kind == .inheritance) && injected.contains(reference.to) {
+            standsInFor[reference.from, default: []].insert(reference.to)
+        }
+        // Handing an implementation over as the protocol it conforms to is
+        // composition even when the receiver is the builder itself
+        // (`static func live() -> Container { Container(items: LiveItems()) }`).
+        // Building the concrete values your own initializer takes is not.
+        func takenByOtherThan(_ builder: String, _ type: String) -> Bool {
+            if (takers[type] ?? []).contains(where: { $0 != builder }) { return true }
+            return (standsInFor[type] ?? []).contains { !(takers[$0] ?? []).isEmpty }
+        }
+
+        // Who builds the things other types are handed. A type that builds
+        // the inputs of its own initializer — a `static let demo = Board(…)`
+        // fixture — is building itself, not composing others.
         var builders: [String: Set<String>] = [:]
         for reference in typeGraph.references
-        where reference.kind == .constructorReference && injectable.contains(reference.to) {
+        where reference.kind == .constructorReference && injectable.contains(reference.to)
+            && takenByOtherThan(reference.from, reference.to) {
             builders[reference.from, default: []].insert(reference.to)
         }
 
-        var roots = builders
+        // The type that builds the most comes first; the name only breaks an
+        // exact tie, so that the result is stable.
+        let modules = platform == .android
+            ? Set(analysis.declaredTypes.filter { $0.hasAttribute("Module") }.map(\.name))
+            : []
+        let roots = builders
             .filter { $0.value.count >= Self.compositionRootThreshold }
             .keys
-            .sorted()
-        if platform == .android {
-            // Hilt and Koin compose in modules. A `@Module` that builds the
-            // services is the root; a repository that happens to construct a
-            // few of its helpers is not, whatever its name sorts as.
-            let modules = Set(analysis.declaredTypes.filter { $0.hasAttribute("Module") }.map(\.name))
-            roots.sort { left, right in
+            .sorted { left, right in
+                // Hilt and Koin compose in modules. A `@Module` that builds the
+                // services is the root; a repository that happens to construct
+                // a few of its helpers is not.
                 let l = modules.contains(left), r = modules.contains(right)
                 if l != r { return l }
                 let lc = builders[left]?.count ?? 0, rc = builders[right]?.count ?? 0
                 return lc != rc ? lc > rc : left < right
             }
-        }
 
         // A protocol the project declares, taken as an initializer parameter,
         // is dependency inversion actually in use — and unlike a name, it is a

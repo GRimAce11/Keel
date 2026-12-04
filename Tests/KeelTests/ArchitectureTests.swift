@@ -311,6 +311,71 @@ struct ArchitectureDetectorTests {
 
     // MARK: - Wiring
 
+    @Test("A fixture that builds its own initializer's values is not a composition root")
+    func fixtureIsNotCompositionRoot() {
+        // Reported on a real app: `CastBoard.demo` built three of the model
+        // values `CastBoard.init` takes, and won the tie with `DIContainer`
+        // because "CastBoard" sorts first.
+        let board = """
+            import Foundation
+            struct Member: Equatable { let id: String }
+            struct Place: Equatable { let id: String }
+            struct Take: Equatable { let id: String }
+            struct Board: Equatable {
+                init(members: [Member], places: [Place], takes: [Take]) {}
+            }
+            extension Board {
+                static let demo = Board(members: [Member(id: "a")], places: [Place(id: "p")], takes: [Take(id: "t")])
+            }
+            """
+        let alone = detect(["Board.swift": board])
+        #expect(alone.compositionRoot == nil)
+
+        let withContainer = detect([
+            "Board.swift": board,
+            "Container.swift": """
+                import Foundation
+                protocol ItemsRepository {}
+                protocol UsersRepository {}
+                final class APIClient {}
+                final class LiveItems: ItemsRepository { init(client: APIClient) {} }
+                final class LiveUsers: UsersRepository { init(client: APIClient) {} }
+                final class ItemsViewModel { init(items: any ItemsRepository) {} }
+                final class UsersViewModel { init(users: any UsersRepository) {} }
+                final class DIContainer {
+                    let client = APIClient()
+                    lazy var items = LiveItems(client: client)
+                    lazy var users = LiveUsers(client: client)
+                }
+                """,
+        ])
+        #expect(withContainer.compositionRoot == "DIContainer")
+        #expect(!withContainer.wiring.evidence.contains { $0.statement.contains("Board") })
+    }
+
+    @Test("A container that hands implementations to its own initializer is still the root")
+    func selfInjectedContainerIsCompositionRoot() {
+        // Its only receiver is itself, but through protocols: that is composing.
+        let architecture = detect([
+            "Container.swift": """
+                import Foundation
+                protocol ItemsRepository {}
+                protocol UsersRepository {}
+                protocol Analytics {}
+                final class LiveItems: ItemsRepository {}
+                final class LiveUsers: UsersRepository {}
+                final class LiveAnalytics: Analytics {}
+                final class Container {
+                    init(items: any ItemsRepository, users: any UsersRepository, analytics: any Analytics) {}
+                    static func live() -> Container {
+                        Container(items: LiveItems(), users: LiveUsers(), analytics: LiveAnalytics())
+                    }
+                }
+                """,
+        ])
+        #expect(architecture.compositionRoot == "Container")
+    }
+
     @Test("A type is a composition root because it builds the app, not because of its name")
     func detectsCompositionRoot() {
         // The thing this phase was explicit about: a type called AppContainer
