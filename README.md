@@ -6,7 +6,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/GRimAce11/Keel/ci.yml?branch=main&style=for-the-badge&labelColor=0D1117&color=2EA043&label=CI)](https://github.com/GRimAce11/Keel/actions)
 [![Swift](https://img.shields.io/badge/Swift-6.0-F05138?style=for-the-badge&labelColor=0D1117&logo=swift&logoColor=F05138)](https://swift.org)
-[![Platform](https://img.shields.io/badge/macOS-14%2B-0A84FF?style=for-the-badge&labelColor=0D1117&logo=apple&logoColor=white)](https://developer.apple.com)
+[![Runs on](https://img.shields.io/badge/Runs%20on-macOS%2014%2B%20%C2%B7%20Linux-0A84FF?style=for-the-badge&labelColor=0D1117)](#install)
 [![Reads](https://img.shields.io/badge/Reads-iOS%20%C2%B7%20Android-3DDC84?style=for-the-badge&labelColor=0D1117&logo=android&logoColor=3DDC84)](#android)
 [![License](https://img.shields.io/badge/License-MIT-8957E5?style=for-the-badge&labelColor=0D1117)](LICENSE)
 
@@ -57,8 +57,8 @@ tells you what it is made of — which features depend on which, where the scree
 get their data, which boundaries the project keeps and where it breaks its own
 rules — with the file and line behind every claim.
 
-**Every finding says what it rests on.** A type conforming to SwiftUI's `View`
-is a view *from the code*; a type called `ArticleRepository` is a repository
+**Every finding says what it rests on.** A type conforming to SwiftUI's `View`,
+or a function marked `@Composable`, is a view *from the code*; a type called `ArticleRepository` is a repository
 *because somebody named it one*. Keel never reports the second as the first, and
 where the evidence settles nothing it says `Undetermined` rather than offering
 the likeliest guess.
