@@ -236,6 +236,12 @@ principle, so nobody builds something that was never going to land.
 > **Early development.** Every command works. The API is not settled — flags and
 > output may change, and rules may be added to `keel check`.
 
+## Support
+
+If this project saves you time, you can support its upkeep.
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/chethannayak)
+
 ## License
 
 MIT — the code Keel generates is yours, with no attribution required.
