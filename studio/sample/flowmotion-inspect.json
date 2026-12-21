@@ -1,0 +1,1764 @@
+{
+ "analysis": {
+  "files": [
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 1,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/TransitionShowcaseScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 7,
+      "memberCount": 9,
+      "name": "TransitionShowcaseScreen",
+      "path": "Screens/TransitionShowcaseScreen.swift"
+     },
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "CaseIterable",
+       "Hashable"
+      ],
+      "isFinal": false,
+      "kind": "enumeration",
+      "line": 170,
+      "memberCount": 12,
+      "name": "ShowcaseTransition",
+      "path": "Screens/TransitionShowcaseScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 1,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/TransitionComposeScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 6,
+      "memberCount": 11,
+      "name": "TransitionComposeScreen",
+      "path": "Screens/TransitionComposeScreen.swift"
+     },
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "String",
+       "CaseIterable",
+       "Hashable"
+      ],
+      "isFinal": false,
+      "kind": "enumeration",
+      "line": 176,
+      "memberCount": 4,
+      "name": "ComposeChoice",
+      "path": "Screens/TransitionComposeScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 2,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/OnboardingScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 7,
+      "memberCount": 12,
+      "name": "OnboardingScreen",
+      "path": "Screens/OnboardingScreen.swift"
+     },
+     {
+      "attributes": [],
+      "inheritedTypes": [],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 148,
+      "memberCount": 5,
+      "name": "OnboardingPage",
+      "path": "Screens/OnboardingScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 0,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/GesturePlaygroundScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 9,
+      "memberCount": 7,
+      "name": "GesturePlaygroundScreen",
+      "path": "Screens/GesturePlaygroundScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 99,
+      "memberCount": 7,
+      "name": "SpringDragDemo",
+      "path": "Screens/GesturePlaygroundScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 180,
+      "memberCount": 5,
+      "name": "VelocityHandoffDemo",
+      "path": "Screens/GesturePlaygroundScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 237,
+      "memberCount": 3,
+      "name": "DragProgressDemo",
+      "path": "Screens/GesturePlaygroundScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 272,
+      "memberCount": 2,
+      "name": "InteractiveDismissDemo",
+      "path": "Screens/GesturePlaygroundScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "CaseIterable",
+       "Hashable"
+      ],
+      "isFinal": false,
+      "kind": "enumeration",
+      "line": 312,
+      "memberCount": 3,
+      "name": "SpringPreset",
+      "path": "Screens/GesturePlaygroundScreen.swift"
+     },
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "CaseIterable",
+       "Hashable"
+      ],
+      "isFinal": false,
+      "kind": "enumeration",
+      "line": 334,
+      "memberCount": 7,
+      "name": "GestureDemo",
+      "path": "Screens/GesturePlaygroundScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 1,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/GPUShaderDemoScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 4,
+      "memberCount": 14,
+      "name": "GPUShaderDemoScreen",
+      "path": "Screens/GPUShaderDemoScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "CaseIterable",
+       "Hashable"
+      ],
+      "isFinal": false,
+      "kind": "enumeration",
+      "line": 207,
+      "memberCount": 4,
+      "name": "ShaderDemo",
+      "path": "Screens/GPUShaderDemoScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 2,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/HomeScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 6,
+      "memberCount": 17,
+      "name": "HomeScreen",
+      "path": "Screens/HomeScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 281,
+      "memberCount": 4,
+      "name": "Capability",
+      "path": "Screens/HomeScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 2,
+    "functionCount": 3,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/MotionDirectorDemoScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 4,
+      "memberCount": 20,
+      "name": "MotionDirectorDemoScreen",
+      "path": "Screens/MotionDirectorDemoScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 6,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/TimelineOrchestratorScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 8,
+      "memberCount": 7,
+      "name": "TimelineOrchestratorScreen",
+      "path": "Screens/TimelineOrchestratorScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 104,
+      "memberCount": 12,
+      "name": "ScreenEntranceDemo",
+      "path": "Screens/TimelineOrchestratorScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 183,
+      "memberCount": 8,
+      "name": "ParallelGroupDemo",
+      "path": "Screens/TimelineOrchestratorScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 245,
+      "memberCount": 8,
+      "name": "CardSceneDemo",
+      "path": "Screens/TimelineOrchestratorScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 302,
+      "memberCount": 6,
+      "name": "StaggeredListDemo",
+      "path": "Screens/TimelineOrchestratorScreen.swift"
+     },
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "CaseIterable",
+       "Hashable"
+      ],
+      "isFinal": false,
+      "kind": "enumeration",
+      "line": 372,
+      "memberCount": 6,
+      "name": "OrchestratorExample",
+      "path": "Screens/TimelineOrchestratorScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 1,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/FlowScrollDemoScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 4,
+      "memberCount": 4,
+      "name": "FlowScrollDemoScreen",
+      "path": "Screens/FlowScrollDemoScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 1,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Screens/CardDetailScreen.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 6,
+      "memberCount": 12,
+      "name": "CardDetailScreen",
+      "path": "Screens/CardDetailScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 185,
+      "memberCount": 6,
+      "name": "SpringDemoView",
+      "path": "Screens/CardDetailScreen.swift"
+     },
+     {
+      "accessLevel": "private",
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 251,
+      "memberCount": 2,
+      "name": "LiquidDemoView",
+      "path": "Screens/CardDetailScreen.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 0,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "Components/DemoCard.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 6,
+      "memberCount": 2,
+      "name": "DemoCard",
+      "path": "Components/DemoCard.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 0,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     }
+    ],
+    "path": "Components/SampleData.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "Identifiable",
+       "Hashable"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 5,
+      "memberCount": 7,
+      "name": "DemoItem",
+      "path": "Components/SampleData.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 0,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "FlowMotionDemoApp.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [
+       "main"
+      ],
+      "inheritedTypes": [
+       "App"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 4,
+      "memberCount": 1,
+      "name": "FlowMotionDemoApp",
+      "path": "FlowMotionDemoApp.swift"
+     }
+    ]
+   },
+   {
+    "asyncFunctionCount": 0,
+    "functionCount": 0,
+    "imports": [
+     {
+      "line": 1,
+      "module": "SwiftUI"
+     },
+     {
+      "line": 2,
+      "module": "FlowMotion"
+     }
+    ],
+    "path": "ContentView.swift",
+    "references": [],
+    "throwingFunctionCount": 0,
+    "types": [
+     {
+      "attributes": [],
+      "inheritedTypes": [
+       "View"
+      ],
+      "isFinal": false,
+      "kind": "structure",
+      "line": 4,
+      "memberCount": 1,
+      "name": "ContentView",
+      "path": "ContentView.swift"
+     }
+    ]
+   }
+  ]
+ },
+ "architecture": {
+  "concurrency": {
+   "evidence": [
+    {
+     "basis": "observedFact",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "2 async functions."
+    }
+   ],
+   "support": "observed",
+   "value": "asyncAwait"
+  },
+  "dependencyDirection": {
+   "evidence": [
+    {
+     "basis": "namingConvention",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "The project has no folder that is shared code and features both."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "featureIsolation": {
+   "evidence": [
+    {
+     "basis": "namingConvention",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "The project is not organised into feature folders."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "featureLayering": {
+   "evidence": [
+    {
+     "basis": "namingConvention",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "The project is not organised into feature folders."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "layerBoundaries": {
+   "evidence": [
+    {
+     "basis": "namingConvention",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "No dependency crosses between layer folders."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "networkingAccess": {
+   "evidence": [
+    {
+     "basis": "observedFact",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "No networking type found in the project."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "observation": {
+   "evidence": [
+    {
+     "basis": "observedFact",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "No type is @Observable or an ObservableObject."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "organisation": {
+   "evidence": [
+    {
+     "basis": "namingConvention",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "No top-level source folders to read a layout from."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "persistence": {
+   "evidence": [
+    {
+     "basis": "observedFact",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "Neither SwiftData nor CoreData is imported."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "persistenceAccess": {
+   "evidence": [
+    {
+     "basis": "observedFact",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "No persistence type found in the project."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "platform": "ios",
+  "presentation": {
+   "evidence": [
+    {
+     "basis": "observedFact",
+     "locations": [
+      "Screens/TransitionShowcaseScreen.swift:7",
+      "Screens/TransitionComposeScreen.swift:6",
+      "Screens/OnboardingScreen.swift:7",
+      "Screens/GesturePlaygroundScreen.swift:9",
+      "Screens/GesturePlaygroundScreen.swift:99"
+     ],
+     "stance": "context",
+     "statement": "22 SwiftUI views declared."
+    },
+    {
+     "basis": "namingConvention",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "No type is named with a ViewModel suffix."
+    }
+   ],
+   "support": "conventional",
+   "value": "modelView"
+  },
+  "presentationFlow": {
+   "evidence": [
+    {
+     "basis": "structuralRelationship",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "No view refers to a view model, a repository or a client."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  },
+  "uiCoexistence": {
+   "evidence": [
+    {
+     "basis": "observedFact",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "SwiftUI imported by 14 files."
+    }
+   ],
+   "support": "observed",
+   "value": "swiftUIOnly"
+  },
+  "wiring": {
+   "evidence": [
+    {
+     "basis": "structuralRelationship",
+     "locations": [],
+     "stance": "supporting",
+     "statement": "Nothing constructs the project's own services in one place, and no protocol it declares is taken as an initializer parameter."
+    }
+   ],
+   "support": "undetermined",
+   "value": "unknown"
+  }
+ },
+ "configurations": [
+  {
+   "name": "Debug",
+   "projectName": "FlowMotionDemo"
+  },
+  {
+   "name": "Release",
+   "projectName": "FlowMotionDemo"
+  }
+ ],
+ "dependencies": [
+  {
+   "isLocal": true,
+   "name": "..",
+   "requirement": "local",
+   "url": "../.."
+  }
+ ],
+ "features": [],
+ "importGraph": {
+  "edges": [
+   {
+    "file": "Screens/TransitionShowcaseScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/TransitionShowcaseScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Screens/TransitionComposeScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/TransitionComposeScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Screens/OnboardingScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/OnboardingScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Screens/GPUShaderDemoScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/GPUShaderDemoScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Screens/MotionDirectorDemoScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/MotionDirectorDemoScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Screens/TimelineOrchestratorScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/TimelineOrchestratorScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Screens/FlowScrollDemoScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/FlowScrollDemoScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Screens/CardDetailScreen.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Screens/CardDetailScreen.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Components/DemoCard.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "Components/DemoCard.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "Components/SampleData.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "FlowMotionDemoApp.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "FlowMotionDemoApp.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   },
+   {
+    "file": "ContentView.swift",
+    "kind": "system",
+    "line": 1,
+    "module": "SwiftUI",
+    "owner": {}
+   },
+   {
+    "file": "ContentView.swift",
+    "kind": "package",
+    "line": 2,
+    "module": "FlowMotion",
+    "owner": {}
+   }
+  ],
+  "isSingleModule": true
+ },
+ "modules": [],
+ "name": "FlowMotionDemo",
+ "platform": "ios",
+ "projects": [
+  {
+   "name": "FlowMotionDemo",
+   "objectVersion": 60,
+   "path": "FlowMotionDemo.xcodeproj",
+   "targets": [
+    {
+     "bundleIdentifier": "com.grimace11.FlowMotionDemo",
+     "deploymentTarget": "17.0",
+     "name": "FlowMotionDemo",
+     "platform": "iphoneos",
+     "productType": "application",
+     "swiftVersion": "5.0"
+    }
+   ],
+   "usesSynchronizedFolders": false
+  }
+ ],
+ "rootPath": "FlowMotion/Examples/FlowMotionDemo",
+ "schemes": [
+  {
+   "isShared": true,
+   "name": "FlowMotionDemo"
+  }
+ ],
+ "source": {
+  "importsSwiftUI": true,
+  "importsUIKit": false,
+  "lineCount": 2764,
+  "swiftFileCount": 14,
+  "usesAsyncAwait": true,
+  "usesCombine": false,
+  "usesCoreData": false,
+  "usesObservableObject": false,
+  "usesObservationMacro": false,
+  "usesSwiftData": false,
+  "usesSwiftTesting": false,
+  "usesXCTest": false
+ },
+ "typeGraph": {
+  "findings": [],
+  "nodes": [
+   {
+    "kind": "structure",
+    "line": 281,
+    "name": "Capability",
+    "owner": {},
+    "path": "Screens/HomeScreen.swift",
+    "role": "other",
+    "roleSupport": "undetermined"
+   },
+   {
+    "kind": "structure",
+    "line": 6,
+    "name": "CardDetailScreen",
+    "owner": {},
+    "path": "Screens/CardDetailScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 245,
+    "name": "CardSceneDemo",
+    "owner": {},
+    "path": "Screens/TimelineOrchestratorScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "enumeration",
+    "line": 176,
+    "name": "ComposeChoice",
+    "owner": {},
+    "path": "Screens/TransitionComposeScreen.swift",
+    "role": "other",
+    "roleSupport": "undetermined"
+   },
+   {
+    "kind": "structure",
+    "line": 4,
+    "name": "ContentView",
+    "owner": {},
+    "path": "ContentView.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 6,
+    "name": "DemoCard",
+    "owner": {},
+    "path": "Components/DemoCard.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 5,
+    "name": "DemoItem",
+    "owner": {},
+    "path": "Components/SampleData.swift",
+    "role": "other",
+    "roleSupport": "undetermined"
+   },
+   {
+    "kind": "structure",
+    "line": 237,
+    "name": "DragProgressDemo",
+    "owner": {},
+    "path": "Screens/GesturePlaygroundScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 4,
+    "name": "FlowMotionDemoApp",
+    "owner": {},
+    "path": "FlowMotionDemoApp.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 4,
+    "name": "FlowScrollDemoScreen",
+    "owner": {},
+    "path": "Screens/FlowScrollDemoScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 4,
+    "name": "GPUShaderDemoScreen",
+    "owner": {},
+    "path": "Screens/GPUShaderDemoScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "enumeration",
+    "line": 334,
+    "name": "GestureDemo",
+    "owner": {},
+    "path": "Screens/GesturePlaygroundScreen.swift",
+    "role": "other",
+    "roleSupport": "undetermined"
+   },
+   {
+    "kind": "structure",
+    "line": 9,
+    "name": "GesturePlaygroundScreen",
+    "owner": {},
+    "path": "Screens/GesturePlaygroundScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 6,
+    "name": "HomeScreen",
+    "owner": {},
+    "path": "Screens/HomeScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 272,
+    "name": "InteractiveDismissDemo",
+    "owner": {},
+    "path": "Screens/GesturePlaygroundScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 251,
+    "name": "LiquidDemoView",
+    "owner": {},
+    "path": "Screens/CardDetailScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 4,
+    "name": "MotionDirectorDemoScreen",
+    "owner": {},
+    "path": "Screens/MotionDirectorDemoScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 148,
+    "name": "OnboardingPage",
+    "owner": {},
+    "path": "Screens/OnboardingScreen.swift",
+    "role": "other",
+    "roleSupport": "undetermined"
+   },
+   {
+    "kind": "structure",
+    "line": 7,
+    "name": "OnboardingScreen",
+    "owner": {},
+    "path": "Screens/OnboardingScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "enumeration",
+    "line": 372,
+    "name": "OrchestratorExample",
+    "owner": {},
+    "path": "Screens/TimelineOrchestratorScreen.swift",
+    "role": "other",
+    "roleSupport": "undetermined"
+   },
+   {
+    "kind": "structure",
+    "line": 183,
+    "name": "ParallelGroupDemo",
+    "owner": {},
+    "path": "Screens/TimelineOrchestratorScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 104,
+    "name": "ScreenEntranceDemo",
+    "owner": {},
+    "path": "Screens/TimelineOrchestratorScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "enumeration",
+    "line": 207,
+    "name": "ShaderDemo",
+    "owner": {},
+    "path": "Screens/GPUShaderDemoScreen.swift",
+    "role": "other",
+    "roleSupport": "undetermined"
+   },
+   {
+    "kind": "enumeration",
+    "line": 170,
+    "name": "ShowcaseTransition",
+    "owner": {},
+    "path": "Screens/TransitionShowcaseScreen.swift",
+    "role": "other",
+    "roleSupport": "undetermined"
+   },
+   {
+    "kind": "structure",
+    "line": 185,
+    "name": "SpringDemoView",
+    "owner": {},
+    "path": "Screens/CardDetailScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 99,
+    "name": "SpringDragDemo",
+    "owner": {},
+    "path": "Screens/GesturePlaygroundScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "enumeration",
+    "line": 312,
+    "name": "SpringPreset",
+    "owner": {},
+    "path": "Screens/GesturePlaygroundScreen.swift",
+    "role": "other",
+    "roleSupport": "undetermined"
+   },
+   {
+    "kind": "structure",
+    "line": 302,
+    "name": "StaggeredListDemo",
+    "owner": {},
+    "path": "Screens/TimelineOrchestratorScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 8,
+    "name": "TimelineOrchestratorScreen",
+    "owner": {},
+    "path": "Screens/TimelineOrchestratorScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 6,
+    "name": "TransitionComposeScreen",
+    "owner": {},
+    "path": "Screens/TransitionComposeScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 7,
+    "name": "TransitionShowcaseScreen",
+    "owner": {},
+    "path": "Screens/TransitionShowcaseScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   },
+   {
+    "kind": "structure",
+    "line": 180,
+    "name": "VelocityHandoffDemo",
+    "owner": {},
+    "path": "Screens/GesturePlaygroundScreen.swift",
+    "role": "view",
+    "roleSupport": "observed"
+   }
+  ],
+  "references": [
+   {
+    "file": "Screens/CardDetailScreen.swift",
+    "from": "CardDetailScreen",
+    "kind": "propertyType",
+    "line": 8,
+    "support": "observed",
+    "to": "DemoItem"
+   },
+   {
+    "file": "Screens/CardDetailScreen.swift",
+    "from": "CardDetailScreen",
+    "kind": "constructorReference",
+    "line": 133,
+    "support": "observed",
+    "to": "LiquidDemoView"
+   },
+   {
+    "file": "Screens/CardDetailScreen.swift",
+    "from": "CardDetailScreen",
+    "kind": "constructorReference",
+    "line": 128,
+    "support": "observed",
+    "to": "SpringDemoView"
+   },
+   {
+    "file": "ContentView.swift",
+    "from": "ContentView",
+    "kind": "constructorReference",
+    "line": 7,
+    "support": "observed",
+    "to": "HomeScreen"
+   },
+   {
+    "file": "Components/DemoCard.swift",
+    "from": "DemoCard",
+    "kind": "propertyType",
+    "line": 7,
+    "support": "observed",
+    "to": "DemoItem"
+   },
+   {
+    "file": "FlowMotionDemoApp.swift",
+    "from": "FlowMotionDemoApp",
+    "kind": "constructorReference",
+    "line": 8,
+    "support": "observed",
+    "to": "ContentView"
+   },
+   {
+    "file": "Screens/GPUShaderDemoScreen.swift",
+    "from": "GPUShaderDemoScreen",
+    "kind": "propertyType",
+    "line": 6,
+    "support": "observed",
+    "to": "ShaderDemo"
+   },
+   {
+    "file": "Screens/GPUShaderDemoScreen.swift",
+    "from": "GPUShaderDemoScreen",
+    "kind": "memberReference",
+    "line": 48,
+    "support": "observed",
+    "to": "ShaderDemo"
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "from": "GesturePlaygroundScreen",
+    "kind": "constructorReference",
+    "line": 42,
+    "support": "observed",
+    "to": "DragProgressDemo"
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "from": "GesturePlaygroundScreen",
+    "kind": "propertyType",
+    "line": 11,
+    "support": "observed",
+    "to": "GestureDemo"
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "from": "GesturePlaygroundScreen",
+    "kind": "memberReference",
+    "line": 52,
+    "support": "observed",
+    "to": "GestureDemo"
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "from": "GesturePlaygroundScreen",
+    "kind": "constructorReference",
+    "line": 43,
+    "support": "observed",
+    "to": "InteractiveDismissDemo"
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "from": "GesturePlaygroundScreen",
+    "kind": "constructorReference",
+    "line": 40,
+    "support": "observed",
+    "to": "SpringDragDemo"
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "from": "GesturePlaygroundScreen",
+    "kind": "constructorReference",
+    "line": 41,
+    "support": "observed",
+    "to": "VelocityHandoffDemo"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "memberReference",
+    "line": 97,
+    "support": "observed",
+    "to": "Capability"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 129,
+    "support": "observed",
+    "to": "CardDetailScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 127,
+    "support": "observed",
+    "to": "DemoCard"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "memberReference",
+    "line": 125,
+    "support": "observed",
+    "to": "DemoItem"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 172,
+    "support": "observed",
+    "to": "FlowScrollDemoScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 245,
+    "support": "observed",
+    "to": "FlowScrollDemoScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 191,
+    "support": "observed",
+    "to": "GPUShaderDemoScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 235,
+    "support": "observed",
+    "to": "GesturePlaygroundScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 197,
+    "support": "observed",
+    "to": "MotionDirectorDemoScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 159,
+    "support": "observed",
+    "to": "OnboardingScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 225,
+    "support": "observed",
+    "to": "TimelineOrchestratorScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 178,
+    "support": "observed",
+    "to": "TransitionComposeScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 255,
+    "support": "observed",
+    "to": "TransitionComposeScreen"
+   },
+   {
+    "file": "Screens/HomeScreen.swift",
+    "from": "HomeScreen",
+    "kind": "constructorReference",
+    "line": 153,
+    "support": "observed",
+    "to": "TransitionShowcaseScreen"
+   },
+   {
+    "file": "Screens/OnboardingScreen.swift",
+    "from": "OnboardingScreen",
+    "kind": "memberReference",
+    "line": 19,
+    "support": "observed",
+    "to": "OnboardingPage"
+   },
+   {
+    "file": "Screens/OnboardingScreen.swift",
+    "from": "OnboardingScreen",
+    "kind": "propertyType",
+    "line": 20,
+    "support": "observed",
+    "to": "OnboardingPage"
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "from": "SpringDragDemo",
+    "kind": "propertyType",
+    "line": 104,
+    "support": "observed",
+    "to": "SpringPreset"
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "from": "SpringDragDemo",
+    "kind": "propertyType",
+    "line": 106,
+    "support": "observed",
+    "to": "SpringPreset"
+   },
+   {
+    "file": "Screens/GesturePlaygroundScreen.swift",
+    "from": "SpringDragDemo",
+    "kind": "memberReference",
+    "line": 106,
+    "support": "observed",
+    "to": "SpringPreset"
+   },
+   {
+    "file": "Screens/TimelineOrchestratorScreen.swift",
+    "from": "TimelineOrchestratorScreen",
+    "kind": "constructorReference",
+    "line": 75,
+    "support": "observed",
+    "to": "CardSceneDemo"
+   },
+   {
+    "file": "Screens/TimelineOrchestratorScreen.swift",
+    "from": "TimelineOrchestratorScreen",
+    "kind": "propertyType",
+    "line": 10,
+    "support": "observed",
+    "to": "OrchestratorExample"
+   },
+   {
+    "file": "Screens/TimelineOrchestratorScreen.swift",
+    "from": "TimelineOrchestratorScreen",
+    "kind": "memberReference",
+    "line": 49,
+    "support": "observed",
+    "to": "OrchestratorExample"
+   },
+   {
+    "file": "Screens/TimelineOrchestratorScreen.swift",
+    "from": "TimelineOrchestratorScreen",
+    "kind": "constructorReference",
+    "line": 74,
+    "support": "observed",
+    "to": "ParallelGroupDemo"
+   },
+   {
+    "file": "Screens/TimelineOrchestratorScreen.swift",
+    "from": "TimelineOrchestratorScreen",
+    "kind": "constructorReference",
+    "line": 73,
+    "support": "observed",
+    "to": "ScreenEntranceDemo"
+   },
+   {
+    "file": "Screens/TimelineOrchestratorScreen.swift",
+    "from": "TimelineOrchestratorScreen",
+    "kind": "constructorReference",
+    "line": 76,
+    "support": "observed",
+    "to": "StaggeredListDemo"
+   },
+   {
+    "file": "Screens/TransitionComposeScreen.swift",
+    "from": "TransitionComposeScreen",
+    "kind": "propertyType",
+    "line": 8,
+    "support": "observed",
+    "to": "ComposeChoice"
+   },
+   {
+    "file": "Screens/TransitionComposeScreen.swift",
+    "from": "TransitionComposeScreen",
+    "kind": "propertyType",
+    "line": 9,
+    "support": "observed",
+    "to": "ComposeChoice"
+   },
+   {
+    "file": "Screens/TransitionComposeScreen.swift",
+    "from": "TransitionComposeScreen",
+    "kind": "parameterType",
+    "line": 52,
+    "support": "observed",
+    "to": "ComposeChoice"
+   },
+   {
+    "file": "Screens/TransitionComposeScreen.swift",
+    "from": "TransitionComposeScreen",
+    "kind": "memberReference",
+    "line": 60,
+    "support": "observed",
+    "to": "ComposeChoice"
+   },
+   {
+    "file": "Screens/TransitionShowcaseScreen.swift",
+    "from": "TransitionShowcaseScreen",
+    "kind": "propertyType",
+    "line": 9,
+    "support": "observed",
+    "to": "ShowcaseTransition"
+   },
+   {
+    "file": "Screens/TransitionShowcaseScreen.swift",
+    "from": "TransitionShowcaseScreen",
+    "kind": "memberReference",
+    "line": 39,
+    "support": "observed",
+    "to": "ShowcaseTransition"
+   }
+  ]
+ }
+}
