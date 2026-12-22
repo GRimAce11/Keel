@@ -218,6 +218,26 @@ struct ComponentGenerationTests {
         }
     }
 
+    @Test("Network failures are retried, and only where repeating is safe")
+    func retryPolicyCoversTransportFailuresAndRespectsTheMethod() throws {
+        try withGenerated(components: [.networking]) { root in
+            let client = try contents(of: "MyApp/Core/Networking/APIClient.swift", in: root)
+            let error = try contents(of: "MyApp/Core/Networking/APIError.swift", in: root)
+
+            // A `URLError` used to be mapped and thrown straight away, so the
+            // cases marked retryable for it never were.
+            #expect(client.contains("failure = map(error)"))
+            #expect(!client.contains("throw map(error)"))
+            #expect(client.contains("failure.isRetryable(for: endpoint.method)"))
+
+            // Both entry points share the one policy.
+            #expect(client.components(separatedBy: "try await send(urlRequest").count == 3)
+
+            #expect(error.contains("return method.isIdempotent"))
+            #expect(error.contains("code >= 500 && method.isIdempotent"))
+        }
+    }
+
     @Test("The design system ships components, not only tokens")
     func designSystemShipsComponents() throws {
         // Tokens alone are a page of constants. The components are the part

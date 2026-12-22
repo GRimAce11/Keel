@@ -86,15 +86,13 @@ final class APIClient: APIClientProtocol {
 
     func request<T: Decodable & Sendable>(_ endpoint: any APIEndpoint) async throws -> T {
         let urlRequest = try await buildRequest(from: endpoint)
-        return try await execute(urlRequest, endpoint: endpoint, retriesRemaining: Defaults.maxRetries)
+        let data = try await send(urlRequest, endpoint: endpoint, retriesRemaining: Defaults.maxRetries)
+        return try decode(from: data)
     }
 
     func requestRaw(_ endpoint: any APIEndpoint) async throws -> Data {
         let urlRequest = try await buildRequest(from: endpoint)
-        let (data, response) = try await session.data(for: urlRequest)
-        log(urlRequest)
-        try validate(response: response, data: data, endpoint: endpoint)
-        return data
+        return try await send(urlRequest, endpoint: endpoint, retriesRemaining: Defaults.maxRetries)
     }
 
     // MARK: Building
@@ -155,35 +153,40 @@ final class APIClient: APIClientProtocol {
 
     // MARK: Executing
 
-    private func execute<T: Decodable & Sendable>(
+    /// Sends one request, repeating it while the failure and the method both
+    /// allow. Every request goes through here, so there is one retry policy.
+    private func send(
         _ request: URLRequest,
         endpoint: any APIEndpoint,
         retriesRemaining: Int
-    ) async throws -> T {
+    ) async throws -> Data {
+        // Transport and HTTP failures both become an `APIError` before the
+        // retry decision, so a dropped connection is judged like a 503.
+        let failure: APIError
         do {
             let (data, response) = try await session.data(for: request)
             log(request)
             try validate(response: response, data: data, endpoint: endpoint)
-            return try decode(from: data)
-
+            return data
         } catch let error as APIError {
-            guard error.isRetryable, retriesRemaining > 0 else { throw error }
-
-            // Honour a 429's Retry-After; otherwise back off briefly.
-            let delay: UInt64
-            if case .rateLimited(let retryAfter, _) = error, let retryAfter, retryAfter > 0 {
-                delay = UInt64(retryAfter * 1_000_000_000)
-            } else {
-                delay = 250_000_000
-            }
-
-            AppLogger.network.info("Retrying \(request.url?.path ?? "") — \(retriesRemaining) attempts left")
-            try await Task.sleep(nanoseconds: delay)
-            return try await execute(request, endpoint: endpoint, retriesRemaining: retriesRemaining - 1)
-
+            failure = error
         } catch let error as URLError {
-            throw map(error)
+            failure = map(error)
         }
+
+        guard failure.isRetryable(for: endpoint.method), retriesRemaining > 0 else { throw failure }
+
+        // Honour a 429's Retry-After; otherwise back off briefly.
+        let delay: UInt64
+        if case .rateLimited(let retryAfter, _) = failure, let retryAfter, retryAfter > 0 {
+            delay = UInt64(retryAfter * 1_000_000_000)
+        } else {
+            delay = 250_000_000
+        }
+
+        AppLogger.network.info("Retrying \(request.url?.path ?? "") — \(retriesRemaining) attempts left")
+        try await Task.sleep(nanoseconds: delay)
+        return try await send(request, endpoint: endpoint, retriesRemaining: retriesRemaining - 1)
     }
 
     private func decode<T: Decodable & Sendable>(from data: Data) throws -> T {

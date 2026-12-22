@@ -68,16 +68,21 @@ enum APIError: LocalizedError, Sendable, Equatable {
     /// Whether `APIClient` should retry automatically.
     ///
     /// Anything caused by the request itself — 4xx other than 429 — is not
-    /// retried, because repeating it would fail identically.
-    var isRetryable: Bool {
+    /// retried, because repeating it would fail identically. A timeout, a lost
+    /// connection or a 5xx may arrive after the server has already acted, so
+    /// those are repeated only when doing it twice is harmless.
+    func isRetryable(for method: HTTPMethod) -> Bool {
         switch self {
-        case .timeout, .noInternetConnection, .networkConnectionLost:
+        case .noInternetConnection:
+            // Never left the device.
             return true
-        case .serverError(let code, _):
-            return code >= 500
         case .rateLimited:
-            // Honours the server's own back-off via Retry-After.
+            // Turned away unprocessed. Retry-After sets the back-off.
             return true
+        case .timeout, .networkConnectionLost:
+            return method.isIdempotent
+        case .serverError(let code, _):
+            return code >= 500 && method.isIdempotent
         default:
             return false
         }
