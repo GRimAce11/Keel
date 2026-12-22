@@ -61,41 +61,22 @@ jobs:
       - name: Test
         run: swift test
 
+  # Each generated-project job needs a macOS runner of its own, so a push builds
+  # only the fullest one. The variants run weekly and on demand.
   generated:
     name: ${{ matrix.label }}
     runs-on: macos-latest
     needs: test
     timeout-minutes: 30
     strategy:
-      fail-fast: false
-      # Free accounts get five concurrent macOS runners. Five matrix jobs plus the scheduled
-      # full-matrix job exceed that, and on 2026-11-16 and -23 two jobs were cancelled waiting
-      # for a runner. Four at a time leaves room for the full-matrix job.
-      max-parallel: 4
       matrix:
         include:
           - label: all components
             name: Full
             flags: ""
             test: true
-          - label: no components
-            name: Bare
-            flags: "--minimal"
-            test: false
-          - label: without networking
-            name: NoNet
-            flags: "--no-networking"
-            test: true
-          - label: without dependency injection
-            name: NoInject
-            flags: "--no-dependency-injection"
-            test: true
-          - label: without persistence
-            name: NoStore
-            flags: "--no-persistence"
-            test: true
 
-    steps:
+    steps: &generated-steps
       - uses: actions/checkout@v7
 
       - name: Select newest installed Xcode
@@ -142,6 +123,38 @@ jobs:
             -scheme ${{ matrix.name }} \
             -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.name }}" \
             -quiet
+
+  variants:
+    name: ${{ matrix.label }}
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    needs: test
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Free accounts get five concurrent macOS runners. The job above and the
+      # full matrix below take one each, which leaves three.
+      max-parallel: 3
+      matrix:
+        include:
+          - label: no components
+            name: Bare
+            flags: "--minimal"
+            test: false
+          - label: without networking
+            name: NoNet
+            flags: "--no-networking"
+            test: true
+          - label: without dependency injection
+            name: NoInject
+            flags: "--no-dependency-injection"
+            test: true
+          - label: without persistence
+            name: NoStore
+            flags: "--no-persistence"
+            test: true
+
+    steps: *generated-steps
 
   matrix:
     # Every component in isolation — the case that catches a module quietly
