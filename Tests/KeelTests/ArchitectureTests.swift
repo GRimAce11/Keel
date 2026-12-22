@@ -353,6 +353,30 @@ struct ArchitectureDetectorTests {
         #expect(!withContainer.wiring.evidence.contains { $0.statement.contains("Board") })
     }
 
+    @Test("A plain value called Endpoint is not networking; a request type is")
+    func endpointNamedValuesAreNotClients() {
+        // Reported on Keel's own source: the end of a dependency edge was read
+        // as a networking client, and a package with no network had one.
+        let graphEnd = detect([
+            "Graph.swift": """
+                import Foundation
+                struct DependencyEndpoint: Equatable {}
+                struct Link { let end: DependencyEndpoint }
+                """,
+        ])
+        #expect(graphEnd.networkingAccess.value == .unknown)
+
+        let request = detect([
+            "Api.swift": """
+                import Foundation
+                protocol APIEndpoint {}
+                struct UsersEndpoint: APIEndpoint, Equatable {}
+                struct Loader { let endpoint: UsersEndpoint }
+                """,
+        ])
+        #expect(request.networkingAccess.value != .unknown)
+    }
+
     @Test("Building plain data that others are handed is not composing an app")
     func plainDataIsNotComposed() {
         // Reported on Keel's own source: the builder of a dependency graph was

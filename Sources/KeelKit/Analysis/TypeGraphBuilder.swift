@@ -125,9 +125,18 @@ struct TypeGraphBuilder {
             bySimpleName[TypeName.simple(of: declaration.name), default: []].append(declaration)
         }
 
+        let plainData = inputs.analysis.plainDataNames
         let nodes = declarations
             .map { declaration -> TypeNode in
-                let (role, support) = Self.role(of: declaration, platform: inputs.platform)
+                var (role, support) = Self.role(of: declaration, platform: inputs.platform)
+                // `Endpoint` also names the end of an edge or a line. A plain
+                // value called that has only its name to make it networking,
+                // and a real request type says more: it conforms to the
+                // project's own endpoint protocol.
+                if role == .client, support == .conventional, plainData.contains(declaration.name),
+                   Self.roleName(of: declaration.name).hasSuffix("Endpoint") {
+                    (role, support) = (.other, .undetermined)
+                }
                 return TypeNode(
                     name: declaration.name,
                     kind: declaration.kind,
