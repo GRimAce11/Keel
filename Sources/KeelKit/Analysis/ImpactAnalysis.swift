@@ -72,6 +72,9 @@ public struct ImpactAnalysis {
         public let tests: [Test]
         /// Whether the project has any test file for `tests` to come from.
         public let hasTests: Bool
+        /// `path:line` in files that write a target's name where Keel tied
+        /// nothing to it.
+        public let unmatched: [String]
         /// `keel check` findings already in the target's files.
         public let findings: [Diagnostic]
         public let suggestions: [String]
@@ -85,7 +88,7 @@ public struct ImpactAnalysis {
         guard !targets.isEmpty else {
             return Result(
                 query: query, targets: [], direct: [], indirect: [], viaProtocols: [], features: [],
-                tests: [], hasTests: false, findings: [],
+                tests: [], hasTests: false, unmatched: [], findings: [],
                 suggestions: SymbolLookup(model: model).find(query).suggestions
             )
         }
@@ -163,6 +166,7 @@ public struct ImpactAnalysis {
             features: features,
             tests: tests(naming: targetNames, or: Set(reached)),
             hasTests: model.analysis.files.contains { SourceAnalysis.isTestPath($0.path) },
+            unmatched: Set(targetNames.flatMap(UnmatchedMentions(model: model).locations)).sorted(),
             findings: findings,
             suggestions: []
         )
@@ -277,6 +281,18 @@ public struct ImpactAnalysis {
             if result.tests.count > Self.testLimit {
                 lines.append("  … and \(result.tests.count - Self.testLimit) more. `--json` lists them all.")
             }
+        }
+
+        lines.append("")
+        if result.unmatched.isEmpty {
+            lines.append("Keel matched the name in every file that writes it in code.")
+        } else {
+            lines.append("NOT MATCHED (these write the name; check them by hand)")
+            for location in result.unmatched.prefix(UnmatchedMentions.shownLimit) {
+                lines.append("  " + location)
+            }
+            let hidden = result.unmatched.count - min(result.unmatched.count, UnmatchedMentions.shownLimit)
+            if hidden > 0 { lines.append("  … and \(hidden) more. `--json` lists them all.") }
         }
 
         if !result.findings.isEmpty {

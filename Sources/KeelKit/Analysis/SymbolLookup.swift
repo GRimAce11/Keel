@@ -38,6 +38,9 @@ public struct SymbolLookup {
         /// Project types that refer to this one, and that this one refers to.
         public let usedBy: [String]
         public let uses: [String]
+        /// `path:line` in files that write the name where Keel tied nothing
+        /// to the type, so `usedBy` may be short of them.
+        public let unmatched: [String]
         /// Whether the declaration sits in test sources.
         public let isTest: Bool
     }
@@ -119,6 +122,7 @@ public struct SymbolLookup {
             extensions: extensions,
             usedBy: usedBy,
             uses: uses,
+            unmatched: isTest ? [] : UnmatchedMentions(model: model).locations(of: declaration.name),
             isTest: isTest
         )
     }
@@ -189,6 +193,12 @@ public struct SymbolLookup {
             if !match.isTest {
                 lines.append("  used by     " + Self.summary(match.usedBy))
                 lines.append("  uses        " + Self.summary(match.uses))
+            }
+            if !match.unmatched.isEmpty {
+                let limit = UnmatchedMentions.shownLimit
+                let hidden = match.unmatched.count - min(match.unmatched.count, limit)
+                lines.append("  unmatched   " + match.unmatched.prefix(limit).joined(separator: ", ")
+                    + (hidden > 0 ? ", and \(hidden) more" : ""))
             }
             return lines.joined(separator: "\n")
         }.joined(separator: "\n\n")

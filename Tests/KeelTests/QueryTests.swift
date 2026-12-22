@@ -186,4 +186,50 @@ struct QueryTests {
         #expect(inTests.references.contains { $0.referenced == "ArticleRepository" && $0.owner == "LoadingTests" })
         #expect(inApp.references.isEmpty)
     }
+
+    // MARK: - unmatched mentions
+
+    @Test("A mention Keel cannot tie to the type is listed; a comment or a string is not")
+    func listsUnmatchedMentions() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("keel-unmatched-\(UUID().uuidString)")
+        let sources = root.appendingPathComponent("Sources/App")
+        try FileManager.default.createDirectory(at: sources, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let files = [
+            "Package.swift": """
+                // swift-tools-version: 6.0
+                import PackageDescription
+                let package = Package(name: "App", targets: [.target(name: "App")])
+                """,
+            "Sources/App/Store.swift": "struct Store {}\n",
+            "Sources/App/Screen.swift": "struct Screen { let store: Store }\n",
+            "Sources/App/Global.swift": "// Shared.\nlet shared = Store()\n",
+            "Sources/App/Notes.swift": "// Store\nlet note = \"Store\"\n",
+        ]
+        for (path, text) in files {
+            try text.write(to: root.appendingPathComponent(path), atomically: true, encoding: .utf8)
+        }
+
+        let model = try ProjectScanner(root: root).scan()
+        let analysis = ImpactAnalysis(model: model)
+        let result = analysis.analyse("Store")
+
+        #expect(result.unmatched == ["Sources/App/Global.swift:2"])
+        #expect(analysis.text(for: result).contains("NOT MATCHED"))
+        #expect(SymbolLookup(model: model).find("Store").matches.first?.unmatched == result.unmatched)
+    }
+
+    @Test("A Kotlin import alone is not a mention to check")
+    func kotlinImportsAreNotMentions() {
+        let source = """
+            import com.acme.Store
+
+            // Store
+            val shared = Store()
+            """
+        #expect(UnmatchedMentions.firstKotlinLine(writing: "Store", in: source) == 4)
+        #expect(UnmatchedMentions.firstKotlinLine(writing: "Store", in: "import com.acme.Store\n") == nil)
+    }
 }

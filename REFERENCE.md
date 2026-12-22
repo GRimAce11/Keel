@@ -313,6 +313,11 @@ names something the change reaches, which does not show that it exercises the
 change, and a test that reaches it only indirectly, through a UI for instance,
 is not listed. Both take `--json`.
 
+Both also name the files that write the type's name in code where nothing was
+matched to it, such as a mention outside any type, or another type with the
+same name. Check those by hand. A use that never writes the name, by inference
+or through a protocol, cannot appear there.
+
 ### As tools an agent calls: `keel mcp`
 
 ```bash
