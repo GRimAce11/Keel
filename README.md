@@ -10,7 +10,7 @@
 [![Reads](https://img.shields.io/badge/Reads-iOS%20%C2%B7%20Android-3DDC84?style=for-the-badge&labelColor=0D1117&logo=android&logoColor=3DDC84)](#android)
 [![License](https://img.shields.io/badge/License-MIT-8957E5?style=for-the-badge&labelColor=0D1117)](LICENSE)
 
-<samp>**No dependencies · Works offline · AI optional, never automatic**</samp>
+<samp>**No dependencies in generated code · Works offline · AI optional, never automatic**</samp>
 
 </div>
 
@@ -218,7 +218,7 @@ keel document --ai            # add an interpretation to PROJECT.md
 | **Network access** | None, ever, except an agent you selected running under `--ai` |
 | **Telemetry** | None |
 | **Accounts or keys** | None. Keel has no account and reads no API key |
-| **Core commands** | All of them are fully offline: `inspect`, `context`, `where`, `impact`, `check`, `diff`, `document`, `doctor`, `new`, `add` |
+| **Core commands** | All of them are fully offline: `explore`, `inspect`, `context`, `where`, `impact`, `check`, `diff`, `document`, `doctor`, `new`, `add` |
 | **`keel mcp`** | Talks only to the agent that started it, over standard input and output. No port, no network |
 
 ## More
