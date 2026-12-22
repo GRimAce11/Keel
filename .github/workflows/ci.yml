@@ -61,6 +61,43 @@ jobs:
       - name: Test
         run: swift test
 
+  # Android builds on Linux, where runners are not scarce, so every push builds
+  # these. keel runs in the Swift container; Gradle runs on the runner, which
+  # has the Android SDK.
+  android:
+    name: Android, ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: all components
+            flags: ""
+            tasks: assembleDebug assembleRelease testDebugUnitTest
+          - label: no components
+            flags: "--minimal"
+            tasks: assembleDebug
+          - label: without dependency injection
+            flags: "--no-dependency-injection"
+            tasks: assembleDebug testDebugUnitTest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate a project and add a feature to it
+        run: |
+          docker run --rm -v "$PWD":/src -w /src swift:6.1-jammy bash -c '
+            swift build &&
+            ./.build/debug/keel new Sample --platform android --yes --no-git -o /src/generated ${{ matrix.flags }} &&
+            ./.build/debug/keel add feature Orders /src/generated/Sample'
+          sudo chown -R "$USER" generated
+
+      - name: Build it
+        working-directory: generated/Sample
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew ${{ matrix.tasks }} --no-daemon
+
   # Each generated-project job needs a macOS runner of its own, so a push builds
   # only the fullest one. The variants run weekly and on demand.
   generated:

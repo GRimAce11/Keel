@@ -13,7 +13,7 @@ public struct ProjectGenerator {
         console: Console = .shared
     ) throws {
         self.configuration = configuration
-        self.catalog = try catalog ?? TemplateCatalog()
+        self.catalog = try catalog ?? TemplateCatalog(platform: configuration.platform)
         self.console = console
     }
 
@@ -119,6 +119,10 @@ public struct ProjectGenerator {
                     withIntermediateDirectories: true
                 )
                 try output.write(to: target)
+                // The Gradle wrapper script is run as `./gradlew`.
+                if target.lastPathComponent == "gradlew" {
+                    try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target.path)
+                }
                 written += 1
             } catch {
                 throw GenerationError.writeFailed(path: relativePath, underlying: error)

@@ -262,7 +262,7 @@ struct CLITests {
         #expect(!flag.succeeded)
         #expect(flag.combinedOutput.contains("needs macOS"))
 
-        let new = try CLIRunner.run(["new", "Probe", "--yes"])
+        let new = try CLIRunner.run(["new", "Probe", "--yes", "--platform", "ios"])
         #expect(!new.succeeded)
         #expect(new.combinedOutput.contains("need macOS"))
     }

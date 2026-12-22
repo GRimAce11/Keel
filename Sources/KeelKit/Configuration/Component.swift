@@ -55,6 +55,25 @@ public enum Component: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// The title as the platform names things.
+    public func title(for platform: Platform) -> String {
+        platform == .android && self == .keychain ? "Secure storage" : title
+    }
+
+    /// The summary as the platform names things.
+    public func summary(for platform: Platform) -> String {
+        guard platform == .android else { return summary }
+        switch self {
+        case .dependencyInjection: return "AppContainer composition root, wired by hand"
+        case .persistence: return "Room database and a DAO"
+        case .keychain: return "Values encrypted with an Android Keystore key"
+        case .localization: return "String resources for every label"
+        case .testing: return "JUnit tests with fakes"
+        case .designSystem: return "Colours, spacing, a shimmer and a caching async image"
+        case .networking, .authentication, .exampleFeature: return summary
+        }
+    }
+
     /// Everything is on by default: pressing return through the prompts should
     /// produce the complete project.
     public var isEnabledByDefault: Bool { true }

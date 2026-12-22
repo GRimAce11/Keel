@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/GRimAce11/Keel/main/install.sh | sh
 
 iOS projects are read on macOS only, since that is where they are built. On
 Linux, a folder holding only an Xcode project is refused with that reason, and
-`keel new` and `keel add`, which generate Xcode projects, need a Mac.
+`keel new` and `keel add` create iOS projects on macOS, and Android projects on both.
 
 ## Try it
 
@@ -84,8 +84,8 @@ reason to reach for Keel is the codebase you have already got.
 | `keel diff` | What this branch changed architecturally, and what it made worse |
 | `keel document` | Write `PROJECT.md`, diagrams included |
 | `keel doctor` | Diagnose the toolchain and project |
-| `keel new` | Create a new iOS project (iOS only) |
-| `keel add feature` | Generate a feature into an existing iOS project |
+| `keel new` | Create a new iOS or Android project |
+| `keel add feature` | Generate a feature into an existing iOS or Android project |
 | `keel ai` | Choose which local AI agent Keel may use |
 
 Each reads the working directory unless you point it elsewhere: a path as the
@@ -165,7 +165,13 @@ iOS on macOS, and Keel says the Android project is there too. Choose with
 `--platform android` on any command, or `platform` on the MCP tools. On Linux
 it is always the Android project.
 
-**On Linux and WSL** Keel reads Android projects only; see [Install](#install).
+**`keel new` asks which platform**, or takes `--platform android`. The Android
+project is one Gradle app module in Google's recommended layers, with Compose,
+Navigation 3, ViewModels and manual dependency injection, and no third-party
+libraries. See [Creating a project](REFERENCE.md#creating-a-project).
+
+**On Linux and WSL** Keel reads and creates Android projects only; see
+[Install](#install).
 
 ## In CI
 

@@ -27,15 +27,19 @@ public struct TemplateRenderer {
 
     let tokens: [String: String]
     let enabledComponents: Set<Component>
+    /// Conditions that are facts about an existing project, not components.
+    let flags: Set<String>
 
     /// - Parameter extraTokens: substitutions beyond a project's own, for
     ///   templates rendered into an existing project rather than a new one.
     public init(
         configuration: ProjectConfiguration,
         date: Date = Date(),
-        extraTokens: [String: String] = [:]
+        extraTokens: [String: String] = [:],
+        flags: Set<String> = []
     ) {
         self.enabledComponents = configuration.components
+        self.flags = flags
 
         let year = Calendar.current.component(.year, from: date)
         let formatter = DateFormatter()
@@ -49,6 +53,9 @@ public struct TemplateRenderer {
             "__PROJECT_NAME__": configuration.name.raw,
             "__PROJECT_SLUG__": configuration.name.slug,
             "__BUNDLE_ID__": configuration.bundleIdentifier,
+            "__PACKAGE__": configuration.bundleIdentifier,
+            "__PACKAGE_PATH__": configuration.bundleIdentifier.replacingOccurrences(of: ".", with: "/"),
+            "__MIN_SDK__": configuration.minimumSDK,
             "__DEPLOYMENT_TARGET__": configuration.minimumIOSVersion,
             "__KEEL_VERSION__": KeelVersion.current,
             "__YEAR__": String(year),
@@ -112,7 +119,8 @@ public struct TemplateRenderer {
         for line in lines {
             switch directive(in: line) {
             case .start(let componentName, let negated):
-                let isEnabled = enabledComponents.contains { $0.rawValue == componentName }
+                let isEnabled = flags.contains(componentName)
+                    || enabledComponents.contains { $0.rawValue == componentName }
                 stack.append(negated ? !isEnabled : isEnabled)
 
             case .alternate:

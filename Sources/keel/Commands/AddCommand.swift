@@ -24,20 +24,21 @@ extension Add {
                 """
         )
 
-        @Argument(help: "Feature name, used as a Swift type name.")
+        @Argument(help: "Feature name, used as a type name.")
         var name: String
 
         @Argument(help: "Project directory. Defaults to the working directory.")
         var path: String?
 
+        @OptionGroup var platform: PlatformOption
+
         func run() throws {
-        try HostPlatforms.requireMac("`keel add`")
             let console = Console.shared
             let root = URL(fileURLWithPath: path ?? FileManager.default.currentDirectoryPath)
 
             let model: ProjectModel
             do {
-                model = try ProjectScanner(root: root).scan()
+                model = try ProjectScanner(root: root, platform: platform.resolved()).scan()
             } catch let error as ProjectScanner.ScanError {
                 console.error(error.description)
                 throw ExitCode.failure
@@ -65,7 +66,8 @@ extension Add {
                 console.detail(file)
             }
 
-            if !outcome.usesSynchronizedFolders {
+            // Gradle compiles whatever is in the source folder.
+            if model.platform != .android, !outcome.usesSynchronizedFolders {
                 // Without synchronized groups these files exist on disk and are
                 // invisible in Xcode, which looks like Keel having done nothing.
                 console.warn(

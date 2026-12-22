@@ -19,6 +19,28 @@ public struct ProjectName: Sendable {
     /// The original input, kept so callers can explain what changed.
     public let original: String
 
+    /// The name as one segment of an Android package: `myapp`. A package
+    /// allows no hyphens, and a segment may not be a keyword.
+    public var packageSegment: String {
+        let kept = raw.lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        guard let first = kept.first, first.isLetter else { return "app" + kept }
+        return Self.isReservedPackageSegment(kept) ? kept + "app" : kept
+    }
+
+    /// Java and Kotlin keywords, none of which can name a package.
+    static func isReservedPackageSegment(_ segment: String) -> Bool {
+        [
+            "abstract", "as", "assert", "boolean", "break", "byte", "case", "catch", "char",
+            "class", "const", "continue", "default", "do", "double", "else", "enum", "extends",
+            "false", "final", "finally", "float", "for", "fun", "goto", "if", "implements",
+            "import", "in", "instanceof", "int", "interface", "is", "long", "native", "new",
+            "null", "object", "package", "private", "protected", "public", "return", "short",
+            "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws",
+            "transient", "true", "try", "typealias", "typeof", "val", "var", "void",
+            "volatile", "when", "while",
+        ].contains(segment)
+    }
+
     public enum ValidationError: Error, CustomStringConvertible, Equatable {
         case empty
         case noUsableCharacters(String)

@@ -14,6 +14,9 @@ public struct TemplateCatalog {
     /// Templates for one feature added to a project that already exists.
     public static let featureDirectoryName = "Feature"
 
+    /// The Android tree, laid out like the iOS one, inside the template root.
+    public static let androidDirectoryName = "Android"
+
     public let root: URL
 
     public enum CatalogError: Error, CustomStringConvertible {
@@ -32,8 +35,11 @@ public struct TemplateCatalog {
 
     /// - Parameter root: the template tree to read. Defaults to the copy
     ///   bundled with the binary; tests pass a synthetic tree.
-    public init(root: URL? = nil) throws {
-        guard let resolved = root ?? Self.bundledRoot else {
+    public init(root: URL? = nil, platform: Platform = .iOS) throws {
+        let bundled = platform == .android
+            ? Self.bundledRoot?.appendingPathComponent(Self.androidDirectoryName, isDirectory: true)
+            : Self.bundledRoot
+        guard let resolved = root ?? bundled else {
             throw CatalogError.templatesMissing
         }
         self.root = resolved

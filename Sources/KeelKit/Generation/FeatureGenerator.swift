@@ -14,6 +14,7 @@ public struct FeatureGenerator {
         case alreadyExists(path: String)
         case noSourceDirectory
         case templatesMissing
+        case noCompose
         case writeFailed(path: String, underlying: Error)
 
         public var description: String {
@@ -26,6 +27,11 @@ public struct FeatureGenerator {
                 return """
                     Keel could not find the app's source directory, so it does not \
                     know where features belong in this project.
+                    """
+            case .noCompose:
+                return """
+                    No Jetpack Compose Material 3 found in this project. Keel \
+                    generates Compose screens, so it would not compile here.
                     """
             case .templatesMissing:
                 return "Bundled feature templates could not be located. Please open an issue."
@@ -56,6 +62,7 @@ public struct FeatureGenerator {
 
     public func generate(named rawName: String) throws -> Outcome {
         let name = try validated(rawName)
+        if model.platform == .android { return try generateAndroid(named: name) }
         let root = URL(fileURLWithPath: model.rootPath)
 
         guard let featuresDirectory = featuresDirectoryPath() else {
@@ -87,6 +94,107 @@ public struct FeatureGenerator {
             writtenFiles: written.sorted(),
             usesSynchronizedFolders: model.projects.allSatisfy(\.usesSynchronizedFolders)
         )
+    }
+
+    // MARK: - Android
+
+    private func generateAndroid(named name: String) throws -> Outcome {
+        let segment = name.lowercased()
+        guard segment.allSatisfy(\.isASCII), !ProjectName.isReservedPackageSegment(segment) else {
+            throw GenerationError.invalidName("`\(name)` cannot name a package. Choose another name.")
+        }
+
+        let analysis = model.analysis.excludingTests()
+        func uses(_ library: String) -> Bool {
+            model.dependencies.contains { $0.name == library }
+        }
+        guard uses("androidx.compose.material3:material3")
+            || analysis.files.contains(where: { file in
+                file.imports.contains { $0.module.hasPrefix("androidx.compose.material3") }
+            })
+        else { throw GenerationError.noCompose }
+
+        let root = URL(fileURLWithPath: model.rootPath)
+        guard let featuresDirectory = androidFeaturesDirectory(),
+              let featuresPackage = Self.packageName(of: featuresDirectory)
+        else { throw GenerationError.noSourceDirectory }
+
+        let featurePath = "\(featuresDirectory)/\(segment)"
+        if FileManager.default.fileExists(atPath: root.appendingPathComponent(featurePath).path) {
+            throw GenerationError.alreadyExists(path: featurePath)
+        }
+
+        guard let templates = try? TemplateCatalog(platform: .android).featureDirectory() else {
+            throw GenerationError.templatesMissing
+        }
+
+        // The project's own `ApiClient`, wherever it lives.
+        let apiPackage = analysis.declaredTypes
+            .first { $0.name == "ApiClient" }
+            .flatMap { Self.packageName(of: ($0.path as NSString).deletingLastPathComponent) }
+
+        var components: Set<Component> = []
+        if apiPackage != nil { components.insert(.networking) }
+        if uses("junit:junit") { components.insert(.testing) }
+
+        let renderer = TemplateRenderer(
+            configuration: ProjectConfiguration(
+                name: try ProjectName(name),
+                components: components,
+                platform: .android
+            ),
+            extraTokens: [
+                "__FEATURE_NAME__": name,
+                "__FEATURE_DIR__": featurePath,
+                "__TEST_DIR__": featurePath.replacingOccurrences(of: "src/main/", with: "src/test/"),
+                "__FEATURE_PACKAGE__": "\(featuresPackage).\(segment)",
+                "__API_PACKAGE__": apiPackage ?? "",
+            ],
+            flags: uses("androidx.lifecycle:lifecycle-runtime-compose") ? ["lifecycleCompose"] : []
+        )
+
+        let written = try render(tree: templates, into: root, with: renderer)
+
+        return Outcome(
+            name: name,
+            featurePath: featurePath,
+            writtenFiles: written.sorted(),
+            usesSynchronizedFolders: true
+        )
+    }
+
+    /// The app module's feature container: the one it has, else the package
+    /// root where features already sit beside each other, else `features`
+    /// under the package root. A `:feature:x` Gradle module is not a
+    /// container, since adding one means editing the build.
+    func androidFeaturesDirectory() -> String? {
+        let root = URL(fileURLWithPath: model.rootPath)
+        let gradle = GradleProject(root: root)
+        let applications = gradle.modules.filter { $0.kind == .application }
+        guard let main = applications.max(by: {
+            GradleProject.kotlinCount(in: root.appendingPathComponent($0.path))
+                < GradleProject.kotlinCount(in: root.appendingPathComponent($1.path))
+        }), let source = gradle.packageRoot(of: main) else { return nil }
+
+        let packageRoot = FilePath.relative(of: source, from: root)
+        let inPackage = { (path: String) in path.hasPrefix(packageRoot + "/") }
+
+        // Where features already are, whatever the folder is called.
+        if let feature = model.features.first(where: { inPackage($0.path) }) {
+            return (feature.path as NSString).deletingLastPathComponent
+        }
+        let container = model.modules.first { $0.role == .features && inPackage($0.path) }
+        return container?.path ?? "\(packageRoot)/features"
+    }
+
+    /// `app/src/main/java/com/acme/shop` -> `com.acme.shop`.
+    static func packageName(of directory: String) -> String? {
+        for marker in ["src/main/java/", "src/main/kotlin/"] {
+            if let range = directory.range(of: marker) {
+                return directory[range.upperBound...].replacingOccurrences(of: "/", with: ".")
+            }
+        }
+        return nil
     }
 
     // MARK: - Reading the project

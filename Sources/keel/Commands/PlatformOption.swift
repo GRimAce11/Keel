@@ -37,12 +37,4 @@ enum HostPlatforms {
         return false
         #endif
     }
-
-    /// For commands that only make sense for iOS: `new`, `add`.
-    static func requireMac(_ what: String) throws {
-        #if !os(macOS)
-        Console.shared.error("\(what) generates Xcode projects, which need macOS. On Linux, Keel reads Android projects.")
-        throw ExitCode.failure
-        #endif
-    }
 }

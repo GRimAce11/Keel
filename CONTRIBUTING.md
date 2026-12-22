@@ -20,6 +20,9 @@ does not have is one that thousands of apps never have to migrate.
 `URLSession`, `async/await`, `Observation` and Swift Testing cover what it
 needs.
 
+On Android that means AndroidX, Jetpack and Kotlin's own libraries only: no
+Retrofit, OkHttp, Hilt or Coil. JUnit is the one test dependency.
+
 Keel itself may take a dependency where the alternative is worse: it uses
 swift-syntax and tree-sitter (for Kotlin), because regex cannot reliably tell
 a conformance from the same words in a comment. That bar is high — argue the case in an issue first.
@@ -27,7 +30,7 @@ a conformance from the same words in a comment. That bar is high — argue the c
 **Linux reads Android, macOS reads both.** CI builds and tests on Linux as
 well as macOS. Code that reads projects must build there, so no Apple-only
 API outside `#if os(macOS)`; anything that writes or runs Xcode projects
-stays on macOS. A CLI test that runs an iOS project through the binary is
+stays on macOS, while Android projects are written on both. A CLI test that runs an iOS project through the binary is
 marked `.enabled(if: CLIRunner.hostReadsIOS)`.
 
 **No AI requirement in a core command.** `keel new`, `inspect`, `context`,
@@ -53,7 +56,9 @@ non-zero.
 ## Changing templates
 
 Templates live in `Sources/KeelKit/Resources/Templates/`: one directory per
-component, plus `Base` for what every project gets.
+component, plus `Base` for what every project gets. `Templates/Android/` holds
+the same layout for Android; CI builds what it generates with Gradle. Library
+versions are pinned in its `libs.versions.toml`.
 
 - Files carry a `.tpl` suffix, which is stripped on generation. That also stops
   SwiftPM from trying to compile a template as source.

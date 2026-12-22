@@ -483,14 +483,20 @@ the report.
 ## Creating a project
 
 ```bash
-keel new MyApp                        # ask about each component
+keel new MyApp                        # ask platform, then each component
 keel new MyApp --yes                  # take every default, for CI
 keel new MyApp --minimal              # app skeleton only
 keel new MyApp --no-networking        # skip one component
 keel new MyApp --bundle-id com.acme --ios 18.0
+keel new MyApp --platform android --min-sdk 28
 ```
 
-It opens and builds in Xcode as generated, and passes `keel check`.
+Keel asks **iOS or Android** first. With `--yes`, or when nobody can answer,
+it is iOS unless `--platform` or `--min-sdk` says otherwise; on Linux it is
+always Android.
+
+The iOS project opens and builds in Xcode as generated, and passes
+`keel check`. The Android one is described [below](#an-android-project).
 
 `keel new` asks about each component independently. **Say no and the files are
 never written** — a project without networking contains no `APIClient.swift` to
@@ -535,12 +541,39 @@ no test target gets no test file.
 
 Generated features pass `keel check`, and a test asserts it.
 
+### An Android project
+
+One `app` module following Google's
+[recommended architecture](https://developer.android.com/topic/architecture):
+a UI layer and a data layer grouped by feature, a single activity, Jetpack
+Compose, Navigation 3, a `ViewModel` exposing one `StateFlow` to each screen,
+coroutines, and dependency injection wired by hand, which Google recommends for
+apps of this size.
+
+The components are the same, built from Android's parts: `HttpURLConnection`
+and kotlinx.serialization for networking, Room for persistence, the Android
+Keystore for secure storage. Only AndroidX, Jetpack and Kotlin's own libraries
+are declared, plus JUnit for tests.
+
+It needs JDK 17 and Android SDK 37, and ships with the Gradle wrapper:
+
+```bash
+cd MyApp && ./gradlew assembleDebug testDebugUnitTest
+```
+
+`keel add feature Profile` writes `domain`, `data` and `presentation` under the
+app's feature folder, with a test where the project has JUnit, and uses the
+project's `ApiClient` if it has one. It needs a project that uses Compose
+Material 3. It does not edit navigation, the container or any build file.
+
 ### All `keel new` options
 
 | Option | Effect |
 |---|---|
-| `--bundle-id <prefix>` | Bundle identifier prefix. The project slug is appended. |
+| `--platform <ios\|android>` | Which project to create. Asked when omitted. |
+| `--bundle-id <prefix>` | Bundle identifier or package prefix. The project name is appended. |
 | `--ios <version>` | Minimum iOS version. Defaults to `17.0`. |
+| `--min-sdk <level>` | Minimum Android API level, 26 to 36. Defaults to `26`. |
 | `-y, --yes` | Accept every default without asking. |
 | `--minimal` | App skeleton only — no optional components. |
 | `--no-networking` | Skip the networking layer. |
@@ -698,8 +731,7 @@ report says the Android one is there; `--platform android` reads it instead.
 
 **Not read on Android yet:** Java sources, Groovy build logic beyond the
 literal forms above, Koin modules as a composition root, and Android-specific
-rules (a composable reaching the network, say). `keel new` and `keel add`
-generate iOS projects only.
+rules (a composable reaching the network, say).
 
 ## What Keel cannot tell you
 
@@ -803,8 +835,8 @@ Fedora 36+, and WSL's default Ubuntu.
 the Linux build exists for the Android developers who do not have one. So on
 Linux every command reads the Android project: in a monorepo it chooses
 `android/`, a folder holding only an Xcode project is refused with that reason,
-`--platform ios` says iOS needs macOS, and `keel new` and `keel add`, which
-write Xcode projects, are not offered. The MCP server follows the same rule.
+`--platform ios` says iOS needs macOS, and `keel new` and `keel add` write
+Android projects only. The MCP server follows the same rule.
 The analysis library itself is the same on both; the rule is the command's.
 
 `keel doctor` asks for Swift and Xcode only for an iOS project. For an Android
@@ -824,7 +856,7 @@ Homebrew formula asks for macOS 14. On Linux it needs Swift 6.0 or newer from
 swift.org, or the `swift:6.1-jammy` container CI uses; add
 `--static-swift-stdlib` for a binary that runs without Swift installed. Keel's
 templates are in `.build/release/Keel_KeelKit.resources`, and must sit beside
-the binary for `keel new` (macOS only).
+the binary for `keel new` and `keel add`.
 
 Keel ships from its own tap rather than homebrew-core, which requires a
 self-submitted project to have 225 stars, 90 forks or 90 watchers. A tap is what

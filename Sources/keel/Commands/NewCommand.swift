@@ -5,24 +5,31 @@ import KeelKit
 struct New: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "new",
-        abstract: "Create a new iOS project.",
+        abstract: "Create a new iOS or Android project.",
         discussion: """
-            Run with no flags to be asked about each component:
+            Run with no flags to be asked which platform, then about each \
+            component:
 
               keel new MyApp
 
             Or take every default without being asked, for CI and scripts:
 
               keel new MyApp --yes
+              keel new MyApp --platform android --yes
+
+            On Linux it creates Android projects only.
             """
     )
 
-    @Argument(help: "Name of the project. Becomes the Xcode target and Swift module name.")
+    @Argument(help: "Name of the project.")
     var name: String
+
+    @Option(name: .customLong("platform"), help: "ios or android. Asked when omitted; iOS when nobody can answer.")
+    var platform: Platform?
 
     @Option(
         name: .customLong("bundle-id"),
-        help: ArgumentHelp("Bundle identifier prefix. The project slug is appended.", valueName: "prefix")
+        help: ArgumentHelp("Bundle identifier or package prefix. The project name is appended.", valueName: "prefix")
     )
     var bundleIdentifierPrefix: String?
 
@@ -31,6 +38,12 @@ struct New: ParsableCommand {
         help: ArgumentHelp("Minimum iOS version.", valueName: "version")
     )
     var minimumIOSVersion: String?
+
+    @Option(
+        name: .customLong("min-sdk"),
+        help: ArgumentHelp("Minimum Android API level.", valueName: "level")
+    )
+    var minimumSDK: String?
 
     @Option(
         name: [.customShort("o"), .customLong("output")],
@@ -59,7 +72,7 @@ struct New: ParsableCommand {
     @Flag(name: .customLong("no-authentication"), help: "Skip authentication.")
     var noAuthentication = false
 
-    @Flag(name: .customLong("no-keychain"), help: "Skip Keychain storage.")
+    @Flag(name: .customLong("no-keychain"), help: "Skip Keychain (Android: Keystore) storage.")
     var noKeychain = false
 
     @Flag(name: .customLong("no-localization"), help: "Skip localization.")
@@ -75,8 +88,8 @@ struct New: ParsableCommand {
     var noExampleFeature = false
 
     func run() throws {
-        try HostPlatforms.requireMac("`keel new`")
         let console = Console.shared
+        let requestedPlatform = try resolvedPlatform(console: console)
 
         let projectName: ProjectName
         do {
@@ -110,11 +123,49 @@ struct New: ParsableCommand {
             name: projectName,
             bundleIdentifierPrefix: bundleIdentifierPrefix,
             minimumIOSVersion: minimumIOSVersion,
-            preselected: preselectedComponents()
+            preselected: preselectedComponents(),
+            platform: requestedPlatform,
+            minimumSDK: minimumSDK
         )
+
+        if let problem = configuration.validationError {
+            console.error(problem)
+            throw ExitCode.failure
+        }
 
         report(configuration, console: console)
         try generate(configuration, console: console)
+    }
+
+    /// The platform the flags and the host settle on, or nil to ask.
+    /// `--ios` and `--min-sdk` each say which one is meant.
+    private func resolvedPlatform(console: Console) throws -> Platform? {
+        let contradiction: String? =
+            if minimumIOSVersion != nil, minimumSDK != nil {
+                "--ios and --min-sdk belong to different platforms. Pass one."
+            } else if platform == .android, minimumIOSVersion != nil {
+                "--ios does not apply to an Android project. Use --min-sdk."
+            } else if platform == .iOS, minimumSDK != nil {
+                "--min-sdk does not apply to an iOS project. Use --ios."
+            } else {
+                nil
+            }
+        if let contradiction {
+            console.error(contradiction)
+            throw ExitCode.failure
+        }
+
+        let implied = platform
+            ?? (minimumIOSVersion != nil ? .iOS : minimumSDK != nil ? .android : nil)
+        #if os(macOS)
+        return implied
+        #else
+        if implied == .iOS {
+            console.error("iOS projects need macOS. On Linux, `keel new` creates Android projects.")
+            throw ExitCode.failure
+        }
+        return .android
+        #endif
     }
 
     /// Where the project folder will be created.
@@ -144,7 +195,11 @@ struct New: ParsableCommand {
             console.success("\(configuration.name.raw) is ready.")
             console.write()
             console.write("  cd \(path)")
-            console.write("  open \(configuration.name.raw).xcodeproj")
+            if configuration.platform == .android {
+                console.write("  ./gradlew assembleDebug   # or open the folder in Android Studio")
+            } else {
+                console.write("  open \(configuration.name.raw).xcodeproj")
+            }
             console.write()
 
         } catch let error as ProjectGenerator.GenerationError {
@@ -186,13 +241,19 @@ struct New: ParsableCommand {
         }
 
         console.heading("Configuration")
+        console.detail("Platform          \(configuration.platform.displayName)")
         console.detail("Name              \(configuration.name.raw)")
-        console.detail("Bundle identifier \(configuration.bundleIdentifier)")
-        console.detail("Minimum iOS       \(configuration.minimumIOSVersion)")
+        if configuration.platform == .android {
+            console.detail("Package           \(configuration.bundleIdentifier)")
+            console.detail("Minimum SDK       \(configuration.minimumSDK)")
+        } else {
+            console.detail("Bundle identifier \(configuration.bundleIdentifier)")
+            console.detail("Minimum iOS       \(configuration.minimumIOSVersion)")
+        }
 
         let included = Component.allCases
             .filter(configuration.includes)
-            .map(\.title)
+            .map { $0.title(for: configuration.platform) }
         console.detail("Components        \(included.isEmpty ? "none" : included.joined(separator: ", "))")
         console.write()
     }
