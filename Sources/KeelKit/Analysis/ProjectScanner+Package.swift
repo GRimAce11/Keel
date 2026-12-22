@@ -169,7 +169,7 @@ extension ProjectScanner {
             configurations: [],
             modules: modules,
             features: features,
-            source: SourceScanner(root: root).scan(files),
+            source: SourceScanner(root: root).scan(files, analysis: analysis),
             analysis: analysis,
             importGraph: importGraph,
             typeGraph: typeGraph,

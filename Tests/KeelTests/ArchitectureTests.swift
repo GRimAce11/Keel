@@ -353,6 +353,29 @@ struct ArchitectureDetectorTests {
         #expect(!withContainer.wiring.evidence.contains { $0.statement.contains("Board") })
     }
 
+    @Test("Building plain data that others are handed is not composing an app")
+    func plainDataIsNotComposed() {
+        // Reported on Keel's own source: the builder of a dependency graph was
+        // named the composition root for constructing its links and endpoints.
+        let architecture = detect([
+            "Graph.swift": """
+                import Foundation
+                struct Endpoint: Equatable {}
+                struct Link: Codable { init(end: Endpoint) {} }
+                struct Violation {}
+                extension Violation: Hashable {}
+                struct Graph: Equatable { init(links: [Link], violations: [Violation]) {} }
+                struct Report { init(graph: Graph) {} }
+                struct GraphBuilder {
+                    func build() -> Graph {
+                        Graph(links: [Link(end: Endpoint())], violations: [Violation()])
+                    }
+                }
+                """,
+        ])
+        #expect(architecture.compositionRoot == nil)
+    }
+
     @Test("A container that hands implementations to its own initializer is still the root")
     func selfInjectedContainerIsCompositionRoot() {
         // Its only receiver is itself, but through protocols: that is composing.

@@ -789,7 +789,10 @@ struct ArchitectureDetector {
                 .filter { ($0.kind == .conformance || $0.kind == .inheritance) && injected.contains($0.to) }
                 .map(\.from)
         )
-        let injectable = injected.union(standingInFor)
+        // Plain data is passed to initializers too, and building it composes
+        // nothing: a function returning a graph of edges is not assembling an
+        // app out of them.
+        let injectable = injected.union(standingInFor).subtracting(analysis.plainDataNames)
 
         // Which types take each one as an initializer parameter — directly, or
         // through a protocol or superclass it stands in for.

@@ -141,7 +141,9 @@ public struct ProjectContext {
     /// break a convention the project does not follow is noise.
     public func prohibitions() -> [String] {
         let android = model.platform == .android
-        var rules = android ? [] : ["Do not leave a scheme unshared — CI cannot build what it cannot see."]
+        // A package has no schemes of its own to share.
+        var rules = android || model.isSwiftPackage
+            ? [] : ["Do not leave a scheme unshared — CI cannot build what it cannot see."]
 
         if !android, !viewModels.isEmpty {
             rules.append("Do not add a view model that is not `@MainActor`.")
@@ -157,7 +159,6 @@ public struct ProjectContext {
             rules.append("Do not use `@Model` in a file that does not import SwiftData.")
         }
 
-        rules.append("Run `keel check` before committing; it enforces all of the above.")
         return rules
     }
 

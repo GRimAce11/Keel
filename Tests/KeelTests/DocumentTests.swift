@@ -917,7 +917,8 @@ struct ProjectContextTests {
         let minimal = try context(components: []).prohibitions()
         // No view models here, so telling someone how to write one is noise.
         #expect(!minimal.contains { $0.contains("view model") })
-        #expect(minimal.contains { $0.contains("keel check") })
+        // "Do not" followed by "Run `keel check`" says the opposite of what is meant.
+        #expect(!minimal.contains { $0.contains("keel check") })
 
         let full = try context().prohibitions()
         #expect(full.contains { $0.contains("view model") })
@@ -929,9 +930,7 @@ struct ProjectContextTests {
         // If these came apart, following the document would fail the checker.
         let generated = try context()
         #expect(generated.concerns().isEmpty)
-        #expect(generated.prohibitions().contains {
-            $0.contains("Run `keel check` before committing")
-        })
+        #expect(generated.commands().contains { $0.command == "keel check" })
     }
 
     @Test("Start-here paths point at real roles, not at whatever matched first")

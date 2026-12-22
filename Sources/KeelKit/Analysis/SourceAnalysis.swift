@@ -202,6 +202,30 @@ public struct SourceAnalysis: Codable, Sendable, Equatable {
 
     /// Declarations only — extensions are excluded, since an extension is a
     /// second mention of a type rather than another type.
+    /// Structs and enums that declare themselves to be values, by being
+    /// comparable or codable, and conform to no protocol of the project's.
+    /// A service that is a struct does neither of the first, or does the
+    /// second.
+    var plainDataNames: Set<String> {
+        let valueConformances: Set<String> = [
+            "Codable", "Decodable", "Encodable", "Equatable", "Hashable", "Comparable", "Identifiable",
+        ]
+        let protocols = declaredProtocolNames
+        // Extensions included, which is where conformances are often added.
+        let inherited = Dictionary(grouping: types, by: \.name)
+            .mapValues { Set($0.flatMap(\.inheritedTypes)) }
+        return Set(
+            declaredTypes
+                .filter { $0.kind == .structure || $0.kind == .enumeration }
+                .map(\.name)
+                .filter { name in
+                    let conformances = inherited[name] ?? []
+                    return !conformances.isDisjoint(with: valueConformances)
+                        && conformances.isDisjoint(with: protocols)
+                }
+        )
+    }
+
     public var declaredTypes: [TypeDeclaration] {
         types.filter { $0.kind != .extensionOf }
     }

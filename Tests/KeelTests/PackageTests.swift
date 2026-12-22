@@ -93,6 +93,32 @@ struct PackageTests {
         }
     }
 
+    @Test("Signals come from the code, and a package is told nothing about schemes")
+    func readsSignalsFromTheCode() throws {
+        var files = Self.files
+        // What a code generator holds: another file's source, in a string.
+        files["Sources/Core/Template.swift"] = #"""
+            // Not a use of ObservableObject.
+            public let template = """
+            import SwiftData
+            import UIKit
+            @Observable final class Store {}
+            """
+            """#
+        try Self.withFolder(files) { root in
+            let model = try ProjectScanner(root: root).scan()
+
+            #expect(model.source.importsSwiftUI)
+            #expect(!model.source.importsUIKit)
+            #expect(!model.source.usesSwiftData)
+            #expect(!model.source.usesObservationMacro)
+            #expect(!model.source.usesObservableObject)
+            let brief = AgentBrief(model: model).text()
+            #expect(!brief.contains("unshared"))
+            #expect(!brief.contains("Run `keel check`"))
+        }
+    }
+
     @Test("A demo app below a package is named as not read")
     func namesTheDemo() throws {
         var files = Self.files

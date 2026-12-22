@@ -123,7 +123,9 @@ public struct Architecture: Codable, Sendable, Equatable {
         guard !clauses.isEmpty else {
             return "Not enough in the project to describe its architecture."
         }
-        return clauses.joined(separator: ", ") + "."
+        // Whichever clause comes first starts the sentence.
+        let sentence = clauses.joined(separator: ", ") + "."
+        return sentence.prefix(1).uppercased() + sentence.dropFirst()
     }
 
     /// A second paragraph, for what the relationships say rather than what the

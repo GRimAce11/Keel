@@ -2,10 +2,9 @@ import Foundation
 
 /// Summarises the Swift source in a project directory.
 ///
-/// This reads imports and a small set of textual markers. It is deliberately
-/// shallow: it answers "is this a SwiftUI codebase" without claiming to
-/// understand the code. Structural questions — what conforms to what, which
-/// types are ViewModels — need a real parser, which is a later phase.
+/// Finds the files and answers shallow questions about them, such as "is this
+/// a SwiftUI codebase": from the parsed source for Swift, and from textual
+/// markers for Kotlin.
 struct SourceScanner {
 
     /// Directories that are never the project's own source.
@@ -17,14 +16,18 @@ struct SourceScanner {
     let root: URL
     var platform: Platform = .iOS
 
-    /// - Parameter files: the files to summarise, where not everything under
-    ///   `root` is the project's: a package's targets.
-    func scan(_ files: [URL]? = nil) -> SourceSummary {
+    /// - Parameters:
+    ///   - files: the files to summarise, where not everything under `root` is
+    ///     the project's: a package's targets.
+    ///   - analysis: the same files parsed. Where given, the signals are read
+    ///     from it, so that `import SwiftData` in a string or a comment counts
+    ///     for nothing. Kotlin is matched as text.
+    func scan(_ files: [URL]? = nil, analysis: SourceAnalysis? = nil) -> SourceSummary {
         var fileCount = 0
         var lineCount = 0
 
-        let markers = platform == .android ? Self.androidMarkers : Self.markers
-        var found: Set<String> = []
+        let markers = analysis == nil ? Self.androidMarkers : [:]
+        var found = analysis.map(Self.signals) ?? []
         for file in files ?? sourceFiles() {
             guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
             fileCount += 1
@@ -53,23 +56,28 @@ struct SourceScanner {
         )
     }
 
-    /// Marker name to the substrings that prove it.
-    ///
-    /// Import statements are matched with the trailing newline so `import
-    /// UIKit` does not also match a file importing `UIKitCore`, and so a
-    /// mention inside a comment is less likely to count.
-    private static let markers: [String: [String]] = [
-        "swiftui": ["import SwiftUI\n"],
-        "uikit": ["import UIKit\n"],
-        "combine": ["import Combine\n"],
-        "swiftdata": ["import SwiftData\n"],
-        "coredata": ["import CoreData\n"],
-        "swifttesting": ["import Testing\n"],
-        "xctest": ["import XCTest\n"],
-        "observable": ["@Observable"],
-        "observableobject": ["ObservableObject"],
-        "async": ["async ", "await "],
-    ]
+    /// The signals a parsed Swift project shows.
+    private static func signals(in analysis: SourceAnalysis) -> Set<String> {
+        // `import struct SwiftUI.View` is an import of SwiftUI.
+        let modules = Set(analysis.files.flatMap(\.importedModules).map {
+            String($0.prefix { $0 != "." })
+        })
+        let types = analysis.types
+
+        let signals: [String: Bool] = [
+            "swiftui": modules.contains("SwiftUI"),
+            "uikit": modules.contains("UIKit"),
+            "combine": modules.contains("Combine"),
+            "swiftdata": modules.contains("SwiftData"),
+            "coredata": modules.contains("CoreData"),
+            "swifttesting": modules.contains("Testing"),
+            "xctest": modules.contains("XCTest"),
+            "observable": types.contains { $0.attributes.contains("Observable") },
+            "observableobject": types.contains { $0.conforms(to: "ObservableObject") },
+            "async": analysis.asyncFunctionCount > 0,
+        ]
+        return Set(signals.filter(\.value).keys)
+    }
 
     /// The same signals, as an Android project shows them. The summary's
     /// fields keep their Swift names; `Platform` says how to read them.

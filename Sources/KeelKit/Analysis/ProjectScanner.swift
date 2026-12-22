@@ -170,12 +170,12 @@ public struct ProjectScanner {
 
         let modules = layout.modules()
         let features = layout.features()
-        let summary = sourceScanner.scan()
         // Parsed once, in two shapes: `parsed` still carries every raw
         // mention, which only the type graph needs, and `analysis` is what the
         // model itself will hold.
         let parsed = analyze(files: sourceScanner.swiftFiles(), relativeTo: projectRoot)
         let analysis = parsed.withoutReferences()
+        let summary = sourceScanner.scan(analysis: analysis)
 
         // Built here rather than inside the model so the detector can read
         // them: architecture is now inferred from relationships, not only from
