@@ -112,6 +112,15 @@ public enum TypeRole: String, Codable, Sendable, Equatable, CaseIterable {
         }
     }
 
+    /// The heading over several of them, where adding an `s` is not enough.
+    public var pluralName: String {
+        switch self {
+        case .repository: return "Repositories"
+        case .persistence: return "Persistence"
+        default: return displayName + "s"
+        }
+    }
+
     /// The band a role sits in, for reports that are organised by layer
     /// rather than by type.
     public var layer: Layer {

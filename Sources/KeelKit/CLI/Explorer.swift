@@ -185,7 +185,7 @@ public struct Explorer {
             let inRole = owned.filter { $0.role == role }
             guard !inRole.isEmpty, role != .other else { continue }
             console.write()
-            console.detail("\(role.displayName)s")
+            console.detail(role.pluralName)
             for node in inRole { console.detail("  \(node.name)  \(node.location)") }
         }
     }
@@ -371,7 +371,7 @@ public struct Explorer {
         }
 
         let matches = Self.matches(for: query, in: model)
-        console.heading("\(Prose.count(matches.count, "match")) for \"\(query)\"")
+        console.heading("\(Prose.count(matches.count, "match", plural: "matches")) for \"\(query)\"")
 
         guard !matches.isEmpty else {
             console.detail("Nothing here is called that.")
