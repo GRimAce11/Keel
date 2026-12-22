@@ -9,7 +9,12 @@ plugins {
 
 android {
     namespace = "__PACKAGE__"
-    compileSdk = 37
+    // The Compose libraries need a minor release of API 37, not just 37.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "__PACKAGE__"

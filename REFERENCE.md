@@ -555,7 +555,7 @@ and kotlinx.serialization for networking, Room for persistence, the Android
 Keystore for secure storage. Only AndroidX, Jetpack and Kotlin's own libraries
 are declared, plus JUnit for tests.
 
-It needs JDK 17 and Android SDK 37, and ships with the Gradle wrapper:
+It needs JDK 17 and Android SDK 37.2, and ships with the Gradle wrapper:
 
 ```bash
 cd MyApp && ./gradlew assembleDebug testDebugUnitTest
