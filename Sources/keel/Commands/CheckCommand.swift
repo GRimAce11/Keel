@@ -144,6 +144,7 @@ struct Check: ParsableCommand {
 
     private func render(_ diagnostics: [Diagnostic], for model: ProjectModel, console: Console) {
         console.heading(model.name)
+        if let unread = model.unread { console.warn(unread) }
 
         guard !diagnostics.isEmpty else {
             console.success("Nothing to report.")

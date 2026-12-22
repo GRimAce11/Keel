@@ -368,6 +368,9 @@ struct Inspect: ParsableCommand {
     private func render(_ inspection: ProjectModel, console: Console) {
         console.heading(inspection.name)
 
+        if let unread = inspection.unread {
+            console.warn(unread)
+        }
         if let workspace = inspection.workspacePath {
             console.detail("Workspace         \(workspace)")
         }

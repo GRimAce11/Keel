@@ -8,6 +8,19 @@ is allowed to add, and where Keel's answers stop.
 
 ## Reading a project
 
+### Swift packages
+
+A folder with a `Package.swift` and no Xcode project beside it is read as a
+package. Each target is a module, only the files in the targets' folders are
+read, and a demo app in a folder below is named as not read; pass its folder to
+read it. Where an Xcode project sits beside the manifest, the project is read
+and the report says the package was not.
+
+The manifest is read as source, not run, so Keel sees what is written out
+literally: targets, their `path`, `sources` and `exclude`, platforms and
+dependencies. A manifest that builds some targets in code is reported as
+incomplete.
+
 ### What `explore` will and will not do
 
 ```text

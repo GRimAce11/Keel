@@ -194,7 +194,8 @@ public struct ProjectDocument {
         }
 
         guard !rows.isEmpty else { return nil }
-        return "## At a glance\n\n" + table(["", ""], rows)
+        let note = model.unread.map { "\n\n" + escaped($0) } ?? ""
+        return "## At a glance\n\n" + table(["", ""], rows) + note
     }
 
     // MARK: Architecture

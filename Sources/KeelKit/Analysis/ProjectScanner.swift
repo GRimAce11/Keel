@@ -18,14 +18,14 @@ public struct ProjectScanner {
             switch self {
             case .noProjectFound(let path):
                 return """
-                    No .xcodeproj, .xcworkspace or settings.gradle found in \(path). \
+                    No .xcodeproj, .xcworkspace, settings.gradle or Package.swift found in \(path). \
                     Run this from a project directory, or pass a path.
                     """
             case .unreadableProject(let detail):
                 return detail
             case .noAndroidProject(let path):
                 return """
-                    \(path) holds an iOS (Xcode) project, not an Android one: there is no \
+                    \(path) holds an iOS (Xcode) project or a Swift package, not an Android one: there is no \
                     settings.gradle here or in a folder directly inside it. iOS projects are \
                     read on macOS.
                     """
@@ -51,7 +51,7 @@ public struct ProjectScanner {
             guard let gradleRoot = GradleProject.find(from: root) else {
                 let projects = try entries(withExtension: "xcodeproj")
                 let workspaces = try entries(withExtension: "xcworkspace")
-                let hasXcode = !projects.isEmpty || !workspaces.isEmpty
+                let hasXcode = !projects.isEmpty || !workspaces.isEmpty || manifest(at: root) != nil
                 throw hasXcode ? ScanError.noAndroidProject(path: root.path) : ScanError.noProjectFound(path: root.path)
             }
             return try scanAndroid(at: gradleRoot)
@@ -73,11 +73,25 @@ public struct ProjectScanner {
 
         let projectPaths = try entries(withExtension: "xcodeproj")
 
-        guard !projectPaths.isEmpty || !workspaces.isEmpty else {
+        let containers = workspaces + projectPaths
+        let hasProjectAtRoot = ((try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? [])
+            .contains { $0.hasSuffix(".xcodeproj") || $0.hasSuffix(".xcworkspace") }
+        let package = manifest(at: root)
+
+        // A package at the root is the project, even with a demo app in a
+        // folder below it: reading the demo would report a few of its files as
+        // if they were the whole library.
+        if let package, !hasProjectAtRoot, !packageSources(of: package).isEmpty {
+            return try scanPackage(package, demoProjects: containers)
+        }
+
+        guard !containers.isEmpty else {
             // No Xcode project: an Android one, read from its Gradle files.
             if platform == nil, let gradleRoot = GradleProject.find(from: root) {
                 return try scanAndroid(at: gradleRoot)
             }
+            // Throws, saying why nothing in the package could be read.
+            if let package { return try scanPackage(package, demoProjects: []) }
             throw ScanError.noProjectFound(path: root.path)
         }
 
@@ -194,7 +208,7 @@ public struct ProjectScanner {
             )
         ).build()
 
-        return ProjectModel(
+        var model = ProjectModel(
             name: name,
             rootPath: projectRoot.path,
             workspacePath: workspaces.first.map { relativePath(of: $0, from: projectRoot) },
@@ -221,6 +235,19 @@ public struct ProjectScanner {
                 )).build()
             ).detect()
         )
+
+        // Whatever Package.swift was not read is named, so the report is not
+        // taken for an account of the package.
+        if package != nil, !hasProjectAtRoot {
+            model.unread = "Package.swift found but not read: Keel found no Swift files for its targets, "
+                + "so only the Xcode project was analysed."
+        } else if package != nil {
+            model.unread = "Package.swift beside the Xcode project is not read as a package: "
+                + "the targets listed are the Xcode project's."
+        } else if packageAbove(projectRoot) {
+            model.unread = "A Package.swift in a folder above was not read: only this Xcode project was analysed."
+        }
+        return model
     }
 
     // MARK: - Source
@@ -230,7 +257,7 @@ public struct ProjectScanner {
     /// Files are parsed in parallel: a few hundred files is normal and each
     /// parse is independent, so this is the one place concurrency is worth the
     /// complexity.
-    private func analyze(files: [URL], relativeTo root: URL) -> SourceAnalysis {
+    func analyze(files: [URL], relativeTo root: URL) -> SourceAnalysis {
         let analyzer = SwiftSourceAnalyzer()
 
         var results = [FileAnalysis?](repeating: nil, count: files.count)
@@ -334,7 +361,7 @@ public struct ProjectScanner {
         return results
     }
 
-    private func relativePath(of url: URL, from base: URL) -> String {
+    func relativePath(of url: URL, from base: URL) -> String {
         let path = url.standardizedFileURL.path
         let prefix = base.path + "/"
         return path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path

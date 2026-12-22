@@ -43,6 +43,11 @@ extension Add {
                 throw ExitCode.failure
             }
 
+            guard !model.isSwiftPackage else {
+                console.error("`keel add feature` writes into an app project, not a Swift package.")
+                throw ExitCode.failure
+            }
+
             let outcome: FeatureGenerator.Outcome
             do {
                 outcome = try FeatureGenerator(model: model, console: console)

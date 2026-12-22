@@ -71,6 +71,7 @@ public struct AgentBrief {
             lines.append("This folder also holds an \(other.displayName) project, not read here. "
                          + "Pass --platform \(other.rawValue) (or `platform` to the MCP tools) to read it.")
         }
+        if let unread = model.unread { lines.append(unread) }
         return (lines + [
             "From Keel \(KeelVersion.current) static analysis of the project's files: no build, no network, no AI. "
                 + "Basis: \"code\" is declared in source, \"relationships\" is types holding or constructing "

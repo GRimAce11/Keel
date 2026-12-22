@@ -21,9 +21,10 @@ struct FileOwnershipResolver {
     /// feature rather than to the `Features` folder above it.
     func ownership(of path: String) -> FileOwnership {
         let target = targets
-            .map(\.name)
-            .filter { path == $0 || path.hasPrefix($0 + "/") }
-            .max(by: { $0.count < $1.count })
+            .map { (name: $0.name, path: $0.sourcePath ?? $0.name) }
+            .filter { path == $0.path || path.hasPrefix($0.path + "/") }
+            .max(by: { $0.path.count < $1.path.count })?
+            .name
 
         if let feature = features
             .filter({ path.hasPrefix($0.path + "/") })

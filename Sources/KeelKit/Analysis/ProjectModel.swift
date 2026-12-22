@@ -51,6 +51,11 @@ public struct ProjectModel: Codable, Sendable, Equatable {
     /// A project of the other kind in the same folder, which was not read.
     /// Set only when Keel chose the platform itself.
     public var alsoFound: Platform?
+    /// Something beside what was read that was not, such as a demo app next to
+    /// a package.
+    public var unread: String?
+    /// The platforms a Swift package declares; its targets hold only one each.
+    public var declaredPlatforms: [String]?
     public let rootPath: String
     /// Present when the project is opened through a workspace.
     public let workspacePath: String?
@@ -128,6 +133,10 @@ public struct ProjectModel: Codable, Sendable, Equatable {
         projects.flatMap(\.targets)
     }
 
+    public var isSwiftPackage: Bool {
+        projects.first?.path == "Package.swift"
+    }
+
     public var testTargets: [Target] {
         allTargets.filter(\.productType.isTestBundle)
     }
@@ -156,6 +165,7 @@ public struct ProjectModel: Codable, Sendable, Equatable {
 
     /// The platforms the targets build for, derived from their SDK.
     public var platforms: [String] {
+        if let declaredPlatforms { return declaredPlatforms }
         let names = allTargets.compactMap(\.platform).map(Platform.displayName(forSDK:))
         return Array(Set(names)).sorted()
     }
@@ -199,6 +209,9 @@ public struct Target: Codable, Sendable, Equatable {
     public let platform: String?
     /// `SWIFT_STRICT_CONCURRENCY`, when the project sets it.
     public let strictConcurrency: String?
+    /// The target's folder, where it is not named after the target: a Swift
+    /// package's `Sources/<name>`.
+    public var sourcePath: String?
 }
 
 public enum ProductType: String, Codable, Sendable, Equatable {
@@ -207,6 +220,9 @@ public enum ProductType: String, Codable, Sendable, Equatable {
     case uiTestBundle
     case framework
     case staticLibrary
+    /// A Swift package's `.target`.
+    case library
+    case executable
     case appExtension
     case watchApp
     case other
@@ -244,6 +260,8 @@ public enum ProductType: String, Codable, Sendable, Equatable {
         case .uiTestBundle: return "UI tests"
         case .framework: return "Framework"
         case .staticLibrary: return "Static library"
+        case .library: return "Library"
+        case .executable: return "Executable"
         case .appExtension: return "Extension"
         case .watchApp: return "Watch app"
         case .other: return "Other"

@@ -174,6 +174,13 @@ public struct ProjectContext {
             return commands
         }
 
+        // `swift build` builds for the Mac, so it is offered only to a package
+        // that says it runs there, or says nothing about where it runs.
+        if model.isSwiftPackage, model.declaredPlatforms?.contains("macOS") ?? true {
+            commands.append(("swift build", "Build"))
+            if !model.testTargets.isEmpty { commands.append(("swift test", "Test")) }
+        }
+
         if let scheme = model.schemes.first(where: \.isShared)?.name ?? model.schemes.first?.name {
             let destination = "-destination 'platform=iOS Simulator,name=iPhone 16'"
             commands.append((

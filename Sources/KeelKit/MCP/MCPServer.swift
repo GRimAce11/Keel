@@ -256,6 +256,7 @@ public final class MCPServer {
 
         var lines = ["\(Prose.count(findings.errors.count, "error")), \(Prose.count(findings.warnings.count, "warning"))"
             + ((outcome?.accepted ?? 0) > 0 ? ", \(outcome!.accepted) more accepted by the baseline" : "")]
+        if let unread = model.unread { lines.append(unread) }
         var explained = Set<String>()
         for finding in findings.prefix(limit) {
             let place = finding.location.map { "\($0)  " } ?? ""

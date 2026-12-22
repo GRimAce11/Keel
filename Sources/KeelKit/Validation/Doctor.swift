@@ -135,7 +135,7 @@ public struct Doctor {
             )
         }
 
-        if model.appTargets.isEmpty {
+        if model.appTargets.isEmpty && !model.isSwiftPackage {
             diagnostics.append(
                 Diagnostic(
                     rule: "no-app-target",

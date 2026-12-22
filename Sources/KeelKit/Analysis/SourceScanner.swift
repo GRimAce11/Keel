@@ -17,13 +17,15 @@ struct SourceScanner {
     let root: URL
     var platform: Platform = .iOS
 
-    func scan() -> SourceSummary {
+    /// - Parameter files: the files to summarise, where not everything under
+    ///   `root` is the project's: a package's targets.
+    func scan(_ files: [URL]? = nil) -> SourceSummary {
         var fileCount = 0
         var lineCount = 0
 
         let markers = platform == .android ? Self.androidMarkers : Self.markers
         var found: Set<String> = []
-        for file in sourceFiles() {
+        for file in files ?? sourceFiles() {
             guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
             fileCount += 1
             lineCount += text.lazy.filter { $0 == "\n" }.count + 1
