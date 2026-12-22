@@ -146,4 +146,44 @@ struct QueryTests {
         #expect(text.contains("not calls seen at runtime"))
         #expect(text.utf8.count < 4_000)
     }
+
+    // MARK: - impact: tests
+
+    @Test("Test files naming the target come first, then those reaching it through a dependent")
+    func listsTestsToRun() throws {
+        let model = try Self.model()
+        let analysis = ImpactAnalysis(model: model)
+        let result = analysis.analyse("ArticleRepository")
+
+        #expect(result.hasTests)
+        let first = try #require(result.tests.first)
+        #expect(first.direct)
+        #expect(first.mentions == ["ArticleRepository"])
+        #expect(first.location.contains("Tests/"))
+        #expect(analysis.text(for: result).contains("TESTS TO RUN"))
+    }
+
+    @Test("Tests stay out of the type graph")
+    func testsStayOutOfTheGraph() throws {
+        let model = try Self.model()
+
+        #expect(!model.testReferences.isEmpty)
+        #expect(model.testReferences.allSatisfy { SourceAnalysis.isTestPath($0.file) })
+        #expect(!model.typeGraph.references.contains { SourceAnalysis.isTestPath($0.file) })
+    }
+
+    @Test("A test function outside any type still counts, under its file")
+    func topLevelTestFunctions() {
+        let source = """
+            @Test func loads() {
+                let repository = ArticleRepository()
+            }
+            """
+        let analyzer = SwiftSourceAnalyzer()
+        let inTests = analyzer.analyze(source: source, path: "AppTests/LoadingTests.swift")
+        let inApp = analyzer.analyze(source: source, path: "App/Loading.swift")
+
+        #expect(inTests.references.contains { $0.referenced == "ArticleRepository" && $0.owner == "LoadingTests" })
+        #expect(inApp.references.isEmpty)
+    }
 }

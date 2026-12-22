@@ -87,13 +87,14 @@ extension ProjectScanner {
             )
         ).build()
 
-        let typeGraph = TypeGraphBuilder(
+        let typeGraphBuilder = TypeGraphBuilder(
             inputs: .init(
                 targets: targets, modules: modules, features: features,
                 analysis: parsed.excludingTests(),
                 platform: .android
             )
-        ).build()
+        )
+        let typeGraph = typeGraphBuilder.build()
 
         var model = ProjectModel(
             name: gradle.name,
@@ -125,6 +126,7 @@ extension ProjectScanner {
             ).detect()
         )
         model.platform = .android
+        model.testReferences = typeGraphBuilder.testReferences(from: parsed)
         return model
     }
 

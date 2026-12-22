@@ -99,8 +99,31 @@ struct TypeGraphBuilder {
         /// Counting one would let a stub named `StubAPIClient` become part of
         /// the architecture, and would turn every `ProfileViewTests` that
         /// builds an `APIClient` into a view reaching a networking client.
-        let analysis: SourceAnalysis
+        var analysis: SourceAnalysis
         var platform: Platform = .iOS
+    }
+
+    /// What test files mention among the project's own types, resolved the way
+    /// production mentions are.
+    ///
+    /// Kept beside the graph rather than in it, for the reason above: these
+    /// answer "what tests this", never "how is this built".
+    func testReferences(from parsed: SourceAnalysis) -> [TypeReference] {
+        let tests = parsed.files.filter { SourceAnalysis.isTestPath($0.path) }
+        guard !tests.isEmpty else { return [] }
+
+        var combined = inputs
+        combined.analysis = SourceAnalysis(files: inputs.analysis.withoutReferences().files + tests)
+
+        let production = Set(inputs.analysis.declaredTypes.map(\.name))
+        // A test that declares a name of its own means that one.
+        let declaredByTest = Dictionary(
+            tests.map { ($0.path, Set($0.types.map(\.name))) }, uniquingKeysWith: { first, _ in first }
+        )
+        return TypeGraphBuilder(inputs: combined).build().references.filter { reference in
+            guard let own = declaredByTest[reference.file] else { return false }
+            return production.contains(reference.to) && !own.contains(reference.to)
+        }
     }
 
     func build() -> TypeGraph {

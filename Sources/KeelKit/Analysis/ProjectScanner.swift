@@ -195,7 +195,7 @@ public struct ProjectScanner {
             )
         ).build()
 
-        let typeGraph = TypeGraphBuilder(
+        let typeGraphBuilder = TypeGraphBuilder(
             inputs: .init(
                 targets: projects.flatMap(\.targets),
                 modules: modules,
@@ -206,7 +206,8 @@ public struct ProjectScanner {
                 // test suite invent relationships the app does not have.
                 analysis: parsed.excludingTests()
             )
-        ).build()
+        )
+        let typeGraph = typeGraphBuilder.build()
 
         var model = ProjectModel(
             name: name,
@@ -247,6 +248,7 @@ public struct ProjectScanner {
         } else if packageAbove(projectRoot) {
             model.unread = "A Package.swift in a folder above was not read: only this Xcode project was analysed."
         }
+        model.testReferences = typeGraphBuilder.testReferences(from: parsed)
         return model
     }
 

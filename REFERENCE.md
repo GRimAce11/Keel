@@ -303,10 +303,15 @@ name that matches nothing exits non-zero and offers near spellings.
   none of them name it.
 - **The features** all of those belong to, and any `keel check` findings
   already in the file being changed.
+- **Tests to run**: the test files that name the target, then those that name
+  one of its dependents, each with the first line that does.
 
 Both read the type graph and carry its limits, which `impact` prints: a
-reference is a mention in source, not a call seen at runtime, and tests are not
-in the graph. Both take `--json`.
+reference is a mention in source, not a call seen at runtime. The graph is
+production code only; tests are matched against it separately. A test listed
+names something the change reaches, which does not show that it exercises the
+change, and a test that reaches it only indirectly, through a UI for instance,
+is not listed. Both take `--json`.
 
 ### As tools an agent calls: `keel mcp`
 

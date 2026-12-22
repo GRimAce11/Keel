@@ -35,7 +35,15 @@ public struct SwiftSourceAnalyzer: Sendable {
         let tree = Parser.parse(source: source)
         let converter = SourceLocationConverter(fileName: path, tree: tree)
 
-        let visitor = DeclarationVisitor(path: path, converter: converter)
+        let visitor = DeclarationVisitor(
+            path: path, converter: converter,
+            // Swift Testing allows `@Test` functions outside any type. In a
+            // test file, what they mention belongs to the file, so that
+            // `impact` can still name it.
+            fileOwner: SourceAnalysis.isTestPath(path)
+                ? ((path as NSString).lastPathComponent as NSString).deletingPathExtension
+                : nil
+        )
         visitor.walk(tree)
 
         return FileAnalysis(
@@ -91,9 +99,10 @@ private final class DeclarationVisitor: SyntaxVisitor {
     /// `Profile.Kind`, not a top-level `Kind`.
     private var referenceOwners: [String] = []
 
-    init(path: String, converter: SourceLocationConverter) {
+    init(path: String, converter: SourceLocationConverter, fileOwner: String?) {
         self.path = path
         self.converter = converter
+        self.referenceOwners = fileOwner.map { [$0] } ?? []
         // Skipping bodies would also skip nested types, and the async/throws
         // counts come from signatures rather than bodies anyway.
         super.init(viewMode: .sourceAccurate)

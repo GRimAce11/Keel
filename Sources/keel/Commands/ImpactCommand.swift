@@ -9,9 +9,9 @@ struct Impact: ParsableCommand {
         discussion: """
             Lists the project types that refer to it, each with how and the \
             first line that does, then the types that depend on those, the \
-            features they belong to, and any `keel check` findings already in \
-            the file. References are mentions in source, not calls observed \
-            at runtime, and tests are not included.
+            features they belong to, the test files that name any of them, and \
+            any `keel check` findings already in the file. References are \
+            mentions in source, not calls observed at runtime.
             """
     )
 

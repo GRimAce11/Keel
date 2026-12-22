@@ -56,6 +56,9 @@ public struct ProjectModel: Codable, Sendable, Equatable {
     public var unread: String?
     /// The platforms a Swift package declares; its targets hold only one each.
     public var declaredPlatforms: [String]?
+    /// What the test files mention among the project's own types. Apart from
+    /// `typeGraph`, which is production code only.
+    public var testReferences: [TypeReference] = []
     public let rootPath: String
     /// Present when the project is opened through a workspace.
     public let workspacePath: String?

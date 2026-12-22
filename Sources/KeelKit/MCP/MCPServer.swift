@@ -162,9 +162,9 @@ public final class MCPServer {
             "description": """
                 What a change to a type or Swift file can reach: every project type that refers to it, \
                 with how and the first line that does; the types depending on those; types that hold a \
-                protocol it conforms to; the features affected; and check findings already in its file. \
-                Call it before editing a type others use. References are mentions in source, not \
-                runtime calls; tests are not included.
+                protocol it conforms to; the features affected; the test files that name any of them, \
+                to run after the change; and check findings already in its file. Call it before \
+                editing a type others use. References are mentions in source, not runtime calls.
                 """,
             "inputSchema": [
                 "type": "object",

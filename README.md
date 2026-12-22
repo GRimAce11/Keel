@@ -78,7 +78,7 @@ reason to reach for Keel is the codebase you have already got.
 | `keel inspect` | Structure, dependencies, relationships, architecture |
 | `keel context` | A one-screen brief for a coding agent to read before it edits |
 | `keel where` | Where a type is declared, what it is, and what uses it |
-| `keel impact` | What a change to a type or file can reach |
+| `keel impact` | What a change to a type or file can reach, and which tests name it |
 | `keel mcp` | Serve `context`, `where`, `impact` and `check` to a coding agent as MCP tools |
 | `keel check` | Validate against the project's real architecture boundaries |
 | `keel diff` | What this branch changed architecturally, and what it made worse |

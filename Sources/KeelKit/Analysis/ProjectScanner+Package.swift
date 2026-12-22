@@ -147,9 +147,10 @@ extension ProjectScanner {
             )
         ).build()
 
-        let typeGraph = TypeGraphBuilder(
+        let typeGraphBuilder = TypeGraphBuilder(
             inputs: .init(targets: targets, modules: modules, features: features, analysis: production(parsed))
-        ).build()
+        )
+        let typeGraph = typeGraphBuilder.build()
 
         var model = ProjectModel(
             name: name,
@@ -199,6 +200,7 @@ extension ProjectScanner {
             )
         }
         model.unread = notes.isEmpty ? nil : notes.joined(separator: " ")
+        model.testReferences = typeGraphBuilder.testReferences(from: parsed)
         return model
     }
 
