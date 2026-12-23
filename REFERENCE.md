@@ -363,6 +363,12 @@ keel check --github       # annotations, for a pull request
 keel doctor               # can this machine build what Keel generates?
 ```
 
+Two rules look for crashes that appear only at run time, both warnings. On iOS,
+`main-actor-callback-off-main`: a callback a system framework runs off the main
+thread, written on the main actor, which traps in Swift 6 language mode. On
+Android, `keep-rule-drops-constructor`: with AGP 9 and minification, a
+`-keep class A` rule that no longer keeps the constructor.
+
 `check` validates real architecture boundaries, not just declarations. It reads
 the same relationship graphs `inspect` does, so it can report a screen holding a
 networking client, a feature cycle, shared code depending on a feature, or a

@@ -59,6 +59,8 @@ public struct FileAnalysis: Codable, Sendable, Equatable {
     public let functionCount: Int
     public let asyncFunctionCount: Int
     public let throwingFunctionCount: Int
+    /// Callbacks that may trap when a framework runs them off the main thread.
+    public var isolationHazards: [IsolationHazard] = []
 
     init(
         path: String,
@@ -83,7 +85,7 @@ public struct FileAnalysis: Codable, Sendable, Equatable {
     public var importedModules: [String] { imports.map(\.module) }
 
     func withoutReferences() -> FileAnalysis {
-        FileAnalysis(
+        var copy = FileAnalysis(
             path: path,
             imports: imports,
             types: types,
@@ -92,6 +94,8 @@ public struct FileAnalysis: Codable, Sendable, Equatable {
             asyncFunctionCount: asyncFunctionCount,
             throwingFunctionCount: throwingFunctionCount
         )
+        copy.isolationHazards = isolationHazards
+        return copy
     }
 }
 

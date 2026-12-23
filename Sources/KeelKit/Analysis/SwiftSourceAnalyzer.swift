@@ -46,7 +46,10 @@ public struct SwiftSourceAnalyzer: Sendable {
         )
         visitor.walk(tree)
 
-        return FileAnalysis(
+        let hazards = IsolationHazardVisitor(path: path, converter: converter)
+        hazards.walk(tree)
+
+        var analysis = FileAnalysis(
             path: path,
             imports: visitor.imports,
             types: visitor.types,
@@ -55,6 +58,8 @@ public struct SwiftSourceAnalyzer: Sendable {
             asyncFunctionCount: visitor.asyncFunctionCount,
             throwingFunctionCount: visitor.throwingFunctionCount
         )
+        analysis.isolationHazards = hazards.hazards()
+        return analysis
     }
 
     static func relativePath(of url: URL, from root: URL?) -> String {

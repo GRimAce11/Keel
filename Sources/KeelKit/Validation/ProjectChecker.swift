@@ -60,7 +60,9 @@ public struct ProjectChecker {
             diagnostics += viewModelObservability()
             diagnostics += viewModelObservationConsistency()
             diagnostics += viewsOwningInfrastructure()
+            diagnostics += callbacksOffTheMainActor()
         }
+        diagnostics += keepRulesDroppingConstructors()
         diagnostics += repositoriesWithoutProtocols()
         diagnostics += featureLayering()
         diagnostics += testing()
@@ -88,6 +90,61 @@ public struct ProjectChecker {
             location: diagnostic.location, detail: diagnostic.detail.map(kotlin),
             evidence: diagnostic.evidence, path: diagnostic.path
         )
+    }
+
+    // MARK: - Runtime traps
+
+    /// Callbacks a framework runs off the main thread, in code that is on the
+    /// main actor.
+    private func callbacksOffTheMainActor() -> [Diagnostic] {
+        let everythingIsMain = model.projects.flatMap(\.targets)
+            .contains { $0.defaultActorIsolation == "MainActor" }
+        let declarations = analysis.types
+        let mainActorTypes = Set(
+            declarations
+                .filter { type in
+                    type.kind != .extensionOf
+                        && (type.hasAttribute("MainActor")
+                            || Self.mainActorBases.contains { type.conforms(to: $0) })
+                }
+                .map(\.name)
+        )
+        let actors = Set(declarations.filter { $0.kind == .actorType }.map(\.name))
+
+        return analysis.files.flatMap(\.isolationHazards).compactMap { hazard -> Diagnostic? in
+            let typeName = hazard.typeName ?? ""
+            guard !actors.contains(typeName),
+                  hazard.explicitlyMainActor || everythingIsMain
+                      || mainActorTypes.contains(where: { $0 == typeName || $0.hasSuffix(".\(typeName)") })
+            else { return nil }
+
+            return Diagnostic(
+                rule: "main-actor-callback-off-main",
+                severity: .warning,
+                message: "\(hazard.api.description.prefix(1).uppercased())\(hazard.api.description.dropFirst()) "
+                    + "is on the main actor but runs off the main thread.",
+                location: "\(hazard.path):\(hazard.line)",
+                detail: CheckRules.rule("main-actor-callback-off-main")?.explanation
+            )
+        }
+    }
+
+    /// Superclasses and protocols that put a type on the main actor.
+    private static let mainActorBases = [
+        "View", "App", "UIView", "UIViewController", "UIApplicationDelegate",
+        "UITableViewCell", "UICollectionViewCell", "NSView", "NSViewController",
+    ]
+
+    private func keepRulesDroppingConstructors() -> [Diagnostic] {
+        model.keepRuleRisks.map { risk in
+            Diagnostic(
+                rule: "keep-rule-drops-constructor",
+                severity: .warning,
+                message: "`\(risk.rule)` no longer keeps the constructor under AGP 9.",
+                location: "\(risk.path):\(risk.line)",
+                detail: CheckRules.rule("keep-rule-drops-constructor")?.explanation
+            )
+        }
     }
 
     // MARK: - Relationship rules

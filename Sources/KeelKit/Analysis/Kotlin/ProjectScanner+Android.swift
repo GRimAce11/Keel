@@ -126,6 +126,7 @@ extension ProjectScanner {
             ).detect()
         )
         model.platform = .android
+        model.keepRuleRisks = KeepRules.risks(at: gradleRoot, modules: gradle.modules.map(\.path))
         model.testReferences = typeGraphBuilder.testReferences(from: parsed)
         return model
     }
