@@ -304,7 +304,9 @@ name that matches nothing exits non-zero and offers near spellings.
 - **The features** all of those belong to, and any `keel check` findings
   already in the file being changed.
 - **Tests to run**: the test files that name the target, then those that name
-  one of its dependents, each with the first line that does.
+  something using it directly or through a protocol, each with the first line
+  that does. Tests naming only something further out are counted; `--json`
+  lists them.
 
 Both read the type graph and carry its limits, which `impact` prints: a
 reference is a mention in source, not a call seen at runtime. The graph is

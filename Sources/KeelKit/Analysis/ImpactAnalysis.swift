@@ -49,10 +49,14 @@ public struct ImpactAnalysis {
     public struct Test: Codable, Sendable, Equatable {
         /// The first such mention.
         public let location: String
-        /// The targets it names, or else the dependents it names.
+        /// The targets it names, or else the nearest dependents it names.
         public let mentions: [String]
         /// True when it names a target itself.
         public let direct: Bool
+        /// True when it names neither a target nor anything that uses one
+        /// directly or through a protocol. The text only counts these: for a
+        /// type much depends on, they are most of the test suite.
+        public let distant: Bool
     }
 
     public struct Result: Codable, Sendable, Equatable {
@@ -68,7 +72,8 @@ public struct ImpactAnalysis {
         /// in, which in an app wired through protocols is most of its users.
         public let viaProtocols: [ProtocolReach]
         public let features: [String]
-        /// Test files to run: those naming a target first.
+        /// Test files naming anything reached: those naming a target first,
+        /// the distant ones last.
         public let tests: [Test]
         /// Whether the project has any test file for `tests` to come from.
         public let hasTests: Bool
@@ -164,7 +169,11 @@ public struct ImpactAnalysis {
             indirect: indirect,
             viaProtocols: viaProtocols,
             features: features,
-            tests: tests(naming: targetNames, or: Set(reached)),
+            tests: tests(
+                naming: targetNames,
+                near: Set(direct.map(\.name) + viaProtocols.flatMap(\.dependents)),
+                further: Set(indirect.flatMap { $0 })
+            ),
             hasTests: model.analysis.files.contains { SourceAnalysis.isTestPath($0.path) },
             unmatched: Set(targetNames.flatMap(UnmatchedMentions(model: model).locations)).sorted(),
             findings: findings,
@@ -172,18 +181,25 @@ public struct ImpactAnalysis {
         )
     }
 
-    private func tests(naming targets: Set<String>, or reached: Set<String>) -> [Test] {
-        let relevant = model.testReferences.filter { targets.contains($0.to) || reached.contains($0.to) }
+    private func tests(naming targets: Set<String>, near: Set<String>, further: Set<String>) -> [Test] {
+        let reached = targets.union(near).union(further)
+        let relevant = model.testReferences.filter { reached.contains($0.to) }
         return Dictionary(grouping: relevant, by: \.file).map { _, references -> Test in
             let onTarget = references.filter { targets.contains($0.to) }
-            let shown = onTarget.isEmpty ? references : onTarget
+            let onNear = references.filter { near.contains($0.to) }
+            let shown = !onTarget.isEmpty ? onTarget : !onNear.isEmpty ? onNear : references
             return Test(
                 location: shown.min { $0.line < $1.line }!.location,
                 mentions: Set(shown.map(\.to)).sorted(),
-                direct: !onTarget.isEmpty
+                direct: !onTarget.isEmpty,
+                distant: onTarget.isEmpty && onNear.isEmpty
             )
         }
-        .sorted { ($0.direct ? 0 : 1, $0.location) < ($1.direct ? 0 : 1, $1.location) }
+        .sorted { (Self.rank($0), $0.location) < (Self.rank($1), $1.location) }
+    }
+
+    private static func rank(_ test: Test) -> Int {
+        test.direct ? 0 : test.distant ? 2 : 1
     }
 
     /// A type name, or a path to a Swift file — absolute, relative to the
@@ -273,13 +289,23 @@ public struct ImpactAnalysis {
                 ? "TESTS\n  No test file names anything this reaches."
                 : "TESTS\n  Keel found no test files in this project.")
         } else {
-            lines.append("TESTS TO RUN (\(Prose.count(result.tests.count, "file")))")
-            for test in result.tests.prefix(Self.testLimit) {
+            let near = result.tests.filter { !$0.distant }
+            let distant = result.tests.count - near.count
+            if near.isEmpty {
+                lines.append("TESTS\n  No test file names this or what uses it directly.")
+            } else {
+                lines.append("TESTS TO RUN (\(Prose.count(near.count, "file")))")
+            }
+            for test in near.prefix(Self.testLimit) {
                 let names = test.mentions.prefix(4).joined(separator: ", ") + (test.mentions.count > 4 ? ", …" : "")
                 lines.append("  \(test.location)  \(test.direct ? "names" : "through") \(names)")
             }
-            if result.tests.count > Self.testLimit {
-                lines.append("  … and \(result.tests.count - Self.testLimit) more. `--json` lists them all.")
+            if near.count > Self.testLimit {
+                lines.append("  … and \(near.count - Self.testLimit) more. `--json` lists them all.")
+            }
+            if distant > 0 {
+                lines.append("  \(Prose.count(distant, "more file")) \(distant == 1 ? "names" : "name") "
+                    + "something further out. `--json` lists them all.")
             }
         }
 

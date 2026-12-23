@@ -232,4 +232,43 @@ struct QueryTests {
         #expect(UnmatchedMentions.firstKotlinLine(writing: "Store", in: source) == 4)
         #expect(UnmatchedMentions.firstKotlinLine(writing: "Store", in: "import com.acme.Store\n") == nil)
     }
+
+    @Test("A test naming only something further out is counted, not listed")
+    func countsDistantTests() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("keel-distant-\(UUID().uuidString)")
+        let sources = root.appendingPathComponent("Sources/App")
+        let tests = root.appendingPathComponent("Tests/AppTests")
+        try FileManager.default.createDirectory(at: sources, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: tests, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let files = [
+            "Package.swift": """
+                // swift-tools-version: 6.0
+                import PackageDescription
+                let package = Package(name: "App", targets: [
+                    .target(name: "App"),
+                    .testTarget(name: "AppTests", dependencies: ["App"]),
+                ])
+                """,
+            "Sources/App/Store.swift": "struct Store {}\n",
+            "Sources/App/Service.swift": "struct Service { let store: Store }\n",
+            "Sources/App/Screen.swift": "struct Screen { let service: Service }\n",
+            "Tests/AppTests/ScreenTests.swift": "struct ScreenTests { let screen: Screen }\n",
+            "Tests/AppTests/ServiceTests.swift": "struct ServiceTests { let service: Service }\n",
+        ]
+        for (path, text) in files {
+            try text.write(to: root.appendingPathComponent(path), atomically: true, encoding: .utf8)
+        }
+
+        let analysis = ImpactAnalysis(model: try ProjectScanner(root: root).scan())
+        let result = analysis.analyse("Store")
+        let text = analysis.text(for: result)
+
+        #expect(result.tests.map(\.distant) == [false, true])
+        #expect(text.contains("Tests/AppTests/ServiceTests.swift:1"))
+        #expect(!text.contains("Tests/AppTests/ScreenTests.swift"))
+        #expect(text.contains("1 more file names something further out"))
+    }
 }
