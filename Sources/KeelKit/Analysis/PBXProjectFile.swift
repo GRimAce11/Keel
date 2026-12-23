@@ -121,7 +121,8 @@ struct PBXProjectFile {
                     ?? setting("TVOS_DEPLOYMENT_TARGET"),
                 swiftVersion: setting("SWIFT_VERSION"),
                 platform: setting("SDKROOT"),
-                strictConcurrency: setting("SWIFT_STRICT_CONCURRENCY")
+                strictConcurrency: setting("SWIFT_STRICT_CONCURRENCY"),
+                defaultActorIsolation: setting("SWIFT_DEFAULT_ACTOR_ISOLATION")
             )
         }
     }

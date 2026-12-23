@@ -59,6 +59,8 @@ public struct ProjectModel: Codable, Sendable, Equatable {
     /// What the test files mention among the project's own types. Apart from
     /// `typeGraph`, which is production code only.
     public var testReferences: [TypeReference] = []
+    /// Android only: keep rules that AGP 9 reads more narrowly.
+    public var keepRuleRisks: [KeepRuleRisk] = []
     public let rootPath: String
     /// Present when the project is opened through a workspace.
     public let workspacePath: String?
@@ -215,6 +217,8 @@ public struct Target: Codable, Sendable, Equatable {
     /// The target's folder, where it is not named after the target: a Swift
     /// package's `Sources/<name>`.
     public var sourcePath: String?
+    /// `SWIFT_DEFAULT_ACTOR_ISOLATION`, when the project sets it.
+    public var defaultActorIsolation: String?
 }
 
 public enum ProductType: String, Codable, Sendable, Equatable {

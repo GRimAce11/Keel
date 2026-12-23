@@ -175,6 +175,37 @@ public enum CheckRules {
                 """
         ),
 
+        // MARK: Runtime traps
+
+        CheckRule(
+            id: "main-actor-callback-off-main",
+            summary: "A callback that runs off the main thread is on the main actor.",
+            explanation: """
+                In Swift 6 language mode this traps when the framework calls it, \
+                and the compiler does not warn. Mark the closure @Sendable, or \
+                the method nonisolated, and hop to the main actor inside. Keel \
+                reads syntax, so it can miss isolation it cannot see.
+                """,
+            severityPolicy: """
+                Warning, always. The crash depends on the Swift language mode \
+                and on which thread the framework uses.
+                """
+        ),
+        CheckRule(
+            id: "keep-rule-drops-constructor",
+            summary: "A keep rule keeps a class but, under AGP 9, not its constructor.",
+            explanation: """
+                From AGP 9, `-keep class A` no longer implies keeping `<init>()`. \
+                A class created by reflection then fails in the minified release \
+                build only. If it is created that way, write \
+                `-keep class A { <init>(); }`. Rules inside libraries are not read.
+                """,
+            severityPolicy: """
+                Warning, always. Keel cannot tell whether the class is ever \
+                created by reflection.
+                """
+        ),
+
         // MARK: Conventions
 
         CheckRule(
