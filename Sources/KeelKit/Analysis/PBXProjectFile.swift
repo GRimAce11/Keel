@@ -6,7 +6,7 @@ import Foundation
 /// parses natively — so Keel reads real project files with no third-party
 /// dependency and no shelling out to `xcodebuild`. That also means inspection
 /// works on a project that does not currently build.
-struct PBXProjectFile {
+struct PBXProjectFile: XcodeProjectFile {
 
     enum ParseError: Error, CustomStringConvertible {
         case unreadable(path: String)
@@ -17,7 +17,7 @@ struct PBXProjectFile {
             switch self {
             case .unreadable(let path):
                 return """
-                    Could not read \(path) — there is no project.pbxproj inside it. \
+                    Could not read \(path) — there is no project.pbxproj or project.xcproj inside it. \
                     That usually means a leftover or half-written project directory \
                     rather than a real one.
                     """
