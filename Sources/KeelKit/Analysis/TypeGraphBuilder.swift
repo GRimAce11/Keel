@@ -160,6 +160,12 @@ struct TypeGraphBuilder {
                    Self.roleName(of: declaration.name).hasSuffix("Endpoint") {
                     (role, support) = (.other, .undetermined)
                 }
+                // `IsolationHazard.API` lists which API is meant. A value
+                // nested under that bare name is not a client.
+                if role == .client, support == .conventional, plainData.contains(declaration.name),
+                   declaration.name.hasSuffix(".API") {
+                    (role, support) = (.other, .undetermined)
+                }
                 return TypeNode(
                     name: declaration.name,
                     kind: declaration.kind,
@@ -234,14 +240,26 @@ struct TypeGraphBuilder {
 
         var found: [TypeReference] = []
         var seen: Set<Key> = []
+        let resolver = FileOwnershipResolver(
+            targets: inputs.targets, modules: inputs.modules, features: inputs.features
+        )
+        func target(of path: String) -> String? { resolver.ownership(of: path).target }
+
+        /// The one in the same file, then one in the same target, which is
+        /// compiled with the mention and needs no import.
+        func meant(_ matches: [TypeDeclaration], from path: String) -> TypeDeclaration? {
+            let own = target(of: path)
+            let together = matches.count > 1 ? matches.filter { target(of: $0.path) == own } : []
+            return Self.preferred(together.isEmpty ? matches : together, declaredIn: path)
+        }
 
         for file in inputs.analysis.files {
             for usage in file.references {
-                guard let subject = Self.preferred(candidates(for: usage.owner, within: nil, in: file.path), declaredIn: file.path)
+                guard let subject = meant(candidates(for: usage.owner, within: nil, in: file.path), from: file.path)
                 else { continue }
 
                 let matches = candidates(for: usage.referenced, within: subject.name, in: file.path)
-                guard let object = Self.preferred(matches, declaredIn: file.path) else { continue }
+                guard let object = meant(matches, from: file.path) else { continue }
                 // A type and the types nested inside it are one component, not
                 // two that depend on each other. `AuthManager` naming its own
                 // `AuthManager.StorageKey` is internal structure, and listing
@@ -262,7 +280,9 @@ struct TypeGraphBuilder {
                         // the resolution. Several, and the edge is real but
                         // which same-named type it reaches is a name match —
                         // syntax alone cannot close that, so it is not claimed.
-                        support: matches.count == 1 ? .observed : .conventional
+                        support: matches.count == 1 ? .observed : .conventional,
+                        fromPath: subject.path,
+                        toPath: object.path
                     )
                 )
             }

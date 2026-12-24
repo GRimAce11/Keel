@@ -205,6 +205,10 @@ public struct TypeReference: Codable, Sendable, Equatable {
     /// appears: a name that matches no declaration is not a project
     /// relationship, so it is left out rather than reported weakly.
     public let support: Support
+    /// The files declaring the two types. A name alone does not say which is
+    /// meant when two targets each declare one.
+    public var fromPath: String?
+    public var toPath: String?
 
     public init(
         from: String,
@@ -212,7 +216,9 @@ public struct TypeReference: Codable, Sendable, Equatable {
         kind: ReferenceKind,
         file: String,
         line: Int,
-        support: Support
+        support: Support,
+        fromPath: String? = nil,
+        toPath: String? = nil
     ) {
         self.from = from
         self.to = to
@@ -220,6 +226,8 @@ public struct TypeReference: Codable, Sendable, Equatable {
         self.file = file
         self.line = line
         self.support = support
+        self.fromPath = fromPath
+        self.toPath = toPath
     }
 
     public var location: String { "\(file):\(line)" }
