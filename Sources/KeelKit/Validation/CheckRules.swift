@@ -187,8 +187,9 @@ public enum CheckRules {
                 reads syntax, so it can miss isolation it cannot see.
                 """,
             severityPolicy: """
-                Warning, always. The crash depends on the Swift language mode \
-                and on which thread the framework uses.
+                Warning, always. Skipped where the file's target or package is \
+                known to be in a language mode before Swift 6. The crash also \
+                depends on which thread the framework uses.
                 """
         ),
         CheckRule(

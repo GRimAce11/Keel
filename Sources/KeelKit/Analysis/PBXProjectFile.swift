@@ -149,8 +149,49 @@ struct PBXProjectFile {
                     merged[key] = string
                 }
             }
+            // A setting written in the project wins over its `.xcconfig`. Only
+            // the language mode is taken from the file.
+            if merged["SWIFT_VERSION"] == nil, let file = baseConfigurationFile(of: configuration) {
+                merged["SWIFT_VERSION"] = XCConfig.value(of: "SWIFT_VERSION", in: file)
+            }
         }
         return merged
+    }
+
+    // MARK: - Base configurations
+
+    /// The `.xcconfig` a configuration is based on, named by a file reference
+    /// or, in newer projects, by a path inside a synchronized folder.
+    private func baseConfigurationFile(of configuration: [String: Any]) -> URL? {
+        if let id = configuration["baseConfigurationReference"] as? String {
+            return location(of: id)
+        }
+        guard let anchor = configuration["baseConfigurationReferenceAnchor"] as? String,
+              let relative = configuration["baseConfigurationReferenceRelativePath"] as? String
+        else { return nil }
+        return location(of: anchor)?.appendingPathComponent(relative)
+    }
+
+    /// Where a file or folder reference points, following its groups' paths.
+    private func location(of id: String, seen: Set<String> = []) -> URL? {
+        guard let reference = object(id), !seen.contains(id) else { return nil }
+        let projectFolder = path.deletingLastPathComponent()
+        let own = reference["path"] as? String
+
+        let base: URL?
+        switch reference["sourceTree"] as? String {
+        case "SOURCE_ROOT":
+            base = projectFolder
+        case "<absolute>":
+            return own.map { URL(fileURLWithPath: $0) }
+        case "<group>":
+            let parent = objects.first { ($0.value["children"] as? [String])?.contains(id) == true }?.key
+            base = parent.map { location(of: $0, seen: seen.union([id])) } ?? projectFolder
+        default:
+            return nil
+        }
+        guard let own, !own.isEmpty else { return base }
+        return base?.appendingPathComponent(own)
     }
 
     // MARK: - Configurations

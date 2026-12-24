@@ -89,7 +89,7 @@ extension ProjectScanner {
                 productType: Self.productType(of: entry.target.kind),
                 bundleIdentifier: nil,
                 deploymentTarget: primary?.version,
-                swiftVersion: manifest.swiftVersion,
+                swiftVersion: entry.target.languageMode ?? manifest.swiftVersion,
                 platform: primary?.sdk,
                 strictConcurrency: nil
             )

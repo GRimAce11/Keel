@@ -110,10 +110,12 @@ public struct ProjectChecker {
                 .map(\.name)
         )
         let actors = Set(declarations.filter { $0.kind == .actorType }.map(\.name))
+        let languageModes = LanguageModes(model: model)
 
         return analysis.files.flatMap(\.isolationHazards).compactMap { hazard -> Diagnostic? in
             let typeName = hazard.typeName ?? ""
             guard !actors.contains(typeName),
+                  !languageModes.isBeforeSwift6(hazard.path),
                   hazard.explicitlyMainActor || everythingIsMain
                       || mainActorTypes.contains(where: { $0 == typeName || $0.hasSuffix(".\(typeName)") })
             else { return nil }

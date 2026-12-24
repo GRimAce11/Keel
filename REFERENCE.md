@@ -367,7 +367,8 @@ keel doctor               # can this machine build what Keel generates?
 
 Two rules look for crashes that appear only at run time, both warnings. On iOS,
 `main-actor-callback-off-main`: a callback a system framework runs off the main
-thread, written on the main actor, which traps in Swift 6 language mode. On
+thread, written on the main actor, which traps in Swift 6 language mode. It
+skips targets and packages known to be in Swift 5 mode. On
 Android, `keep-rule-drops-constructor`: with AGP 9 and minification, a
 `-keep class A` rule that no longer keeps the constructor.
 

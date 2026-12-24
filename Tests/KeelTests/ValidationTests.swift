@@ -41,6 +41,87 @@ struct ProjectCheckerTests {
         try source.write(to: file, atomically: true, encoding: .utf8)
     }
 
+    // MARK: - Language mode
+
+    private static let handler = """
+        import MediaPlayer
+
+        @MainActor final class Player {
+            func setUp(center: MPRemoteCommandCenter) {
+                center.playCommand.addTarget { _ in .success }
+            }
+        }
+        """
+
+    private func useSwift5(in root: URL) throws {
+        let file = root.appendingPathComponent("Probe.xcodeproj/project.pbxproj")
+        let project = try String(contentsOf: file, encoding: .utf8)
+        try project.replacingOccurrences(of: "SWIFT_VERSION = 6.0;", with: "SWIFT_VERSION = 5.0;")
+            .write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    private func trapPaths(_ found: [Diagnostic]) -> [String] {
+        found.filter { $0.rule == "main-actor-callback-off-main" }
+            .compactMap { $0.location?.split(separator: ":").first.map(String.init) }
+            .sorted()
+    }
+
+    @Test("The main-actor callback trap is reported in Swift 6 mode only")
+    func callbackTrapFollowsTheTargetLanguageMode() throws {
+        let swift6 = try diagnostics { root in
+            try write(Self.handler, to: "Probe/Player.swift", in: root)
+        }
+        #expect(trapPaths(swift6) == ["Probe/Player.swift"])
+
+        let swift5 = try diagnostics { root in
+            try write(Self.handler, to: "Probe/Player.swift", in: root)
+            try useSwift5(in: root)
+        }
+        #expect(trapPaths(swift5).isEmpty)
+    }
+
+    @Test("The language mode is read from an .xcconfig and what it includes")
+    func readsTheLanguageModeFromAnXCConfig() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("keel-xcconfig-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        try write("SWIFT_VERSION = 5.0 // the app\n", to: "config/Base.xcconfig", in: root)
+        try write(
+            "#include \"Base.xcconfig\"\nSWIFT_VERSION[sdk=iphoneos*] = 6.0\n",
+            to: "config/Debug.xcconfig", in: root
+        )
+
+        let file = root.appendingPathComponent("config/Debug.xcconfig")
+        #expect(XCConfig.value(of: "SWIFT_VERSION", in: file) == "5.0")
+        #expect(XCConfig.value(of: "PRODUCT_NAME", in: file) == nil)
+    }
+
+    @Test("A local package is judged by its own language mode")
+    func callbackTrapFollowsTheLocalPackage() throws {
+        let found = try diagnostics { root in
+            try useSwift5(in: root)
+            try write(
+                """
+                // swift-tools-version: 6.0
+                import PackageDescription
+
+                let package = Package(name: "Audio", targets: [
+                    .target(name: "Audio"),
+                    .target(name: "Legacy", swiftSettings: [.swiftLanguageMode(.v5)]),
+                ])
+                """,
+                to: "Probe/Audio/Package.swift", in: root
+            )
+            try write(Self.handler, to: "Probe/Audio/Sources/Audio/Player.swift", in: root)
+            try write(
+                Self.handler.replacingOccurrences(of: "class Player", with: "class OldPlayer"),
+                to: "Probe/Audio/Sources/Legacy/OldPlayer.swift", in: root
+            )
+        }
+        #expect(trapPaths(found) == ["Probe/Audio/Sources/Audio/Player.swift"])
+    }
+
     // MARK: - The baseline that matters
 
     @Test("What Keel generates satisfies what Keel checks")

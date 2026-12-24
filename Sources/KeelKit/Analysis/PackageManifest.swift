@@ -23,6 +23,8 @@ struct PackageManifest {
         let path: String?
         let sources: [String]
         let exclude: [String]
+        /// An inline `.swiftLanguageMode` among its settings.
+        var languageMode: String?
     }
 
     struct Platform {
@@ -32,7 +34,8 @@ struct PackageManifest {
     }
 
     var name: String?
-    /// The language mode the tools version implies: "6.0" or "5.0".
+    /// The language mode the manifest asks for, or else the one its tools
+    /// version implies: "6.0" or "5.0".
     var swiftVersion: String?
     var platforms: [Platform] = []
     var targets: [Target] = []
@@ -46,6 +49,7 @@ struct PackageManifest {
         collector.walk(Parser.parse(source: source))
 
         name = collector.name
+        swiftVersion = collector.languageMode ?? swiftVersion
         platforms = collector.platforms
         dependencies = collector.dependencies
         products = collector.products
@@ -84,6 +88,8 @@ struct PackageManifest {
         var dependencies: [PackageDependency] = []
         var products: Set<String> = []
         var isIncomplete = false
+        /// `swiftLanguageModes:` on the package, when it says.
+        var languageMode: String?
 
         private static let sdks = [
             "iOS": "iphoneos", "macOS": "macosx", "tvOS": "appletvos",
@@ -126,7 +132,8 @@ struct PackageManifest {
                         kind: kind,
                         path: string("path", in: arguments),
                         sources: strings("sources", in: arguments),
-                        exclude: strings("exclude", in: arguments)
+                        exclude: strings("exclude", in: arguments),
+                        languageMode: targetLanguageMode(arguments)
                     ),
                     arguments.count
                 ))
@@ -147,6 +154,13 @@ struct PackageManifest {
                 }
             }
 
+            let modes = argument("swiftLanguageModes", in: arguments)
+                ?? argument("swiftLanguageVersions", in: arguments)
+            // SwiftPM compiles in the newest mode listed.
+            languageMode = modes?.as(ArrayExprSyntax.self)?.elements
+                .compactMap { mode($0.expression) }
+                .max()
+
             guard let array = argument("platforms", in: arguments)?.as(ArrayExprSyntax.self) else { return }
             for element in array.elements {
                 guard let call = element.expression.as(FunctionCallExprSyntax.self),
@@ -155,6 +169,30 @@ struct PackageManifest {
                 else { continue }
                 platforms.append(Platform(sdk: sdk, version: version(call.arguments.first?.expression)))
             }
+        }
+
+        /// An inline `.swiftLanguageMode(.v5)` among a target's settings.
+        /// Settings held in a variable are not followed.
+        private func targetLanguageMode(_ arguments: LabeledExprListSyntax) -> String? {
+            guard let settings = argument("swiftSettings", in: arguments)?.as(ArrayExprSyntax.self) else {
+                return nil
+            }
+            for element in settings.elements {
+                guard let call = element.expression.as(FunctionCallExprSyntax.self),
+                      let name = call.calledExpression.as(MemberAccessExprSyntax.self)?.declName.baseName.text,
+                      name == "swiftLanguageMode" || name == "swiftLanguageVersion",
+                      let value = call.arguments.first?.expression
+                else { continue }
+                return mode(value)
+            }
+            return nil
+        }
+
+        /// `.v5` is "5.0"; `.v4_2` is "4.2".
+        private func mode(_ expression: ExprSyntax) -> String? {
+            guard expression.as(MemberAccessExprSyntax.self)?.declName.baseName.text.hasPrefix("v") == true
+            else { return nil }
+            return version(expression)
         }
 
         /// `.v17` is 17.0, `.v10_15` is 10.15, and `"17.4"` is itself.
