@@ -352,7 +352,10 @@ struct ProjectFingerprint: Equatable {
             // option above; the one file inside that matters is read directly.
             let file: URL
             if name.hasSuffix(".xcodeproj") {
-                file = url.appendingPathComponent("project.pbxproj")
+                // Whichever of the two formats the project is in.
+                let old = url.appendingPathComponent("project.pbxproj")
+                file = FileManager.default.fileExists(atPath: old.path)
+                    ? old : url.appendingPathComponent("project.xcproj")
             } else if name.hasSuffix(".swift") || name.hasSuffix(".kt") || name == "Package.resolved"
                         || name.hasPrefix("build.gradle") || name.hasPrefix("settings.gradle") || name == "libs.versions.toml" {
                 file = url

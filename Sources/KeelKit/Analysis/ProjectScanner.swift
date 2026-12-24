@@ -121,9 +121,9 @@ public struct ProjectScanner {
         var unreadable: [String] = []
 
         for path in projectPaths.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-            let file: PBXProjectFile
+            let file: XcodeProjectFile
             do {
-                file = try PBXProjectFile(path: path)
+                file = try Self.projectFile(at: path)
             } catch let error as PBXProjectFile.ParseError {
                 unreadable.append(error.description)
                 continue
@@ -250,6 +250,18 @@ public struct ProjectScanner {
         }
         model.testReferences = typeGraphBuilder.testReferences(from: parsed)
         return model
+    }
+
+    /// `project.pbxproj` where there is one, otherwise the newer
+    /// `project.xcproj`.
+    private static func projectFile(at path: URL) throws -> XcodeProjectFile {
+        func holds(_ name: String) -> Bool {
+            FileManager.default.fileExists(atPath: path.appendingPathComponent(name).path)
+        }
+        if !holds("project.pbxproj"), holds("project.xcproj") {
+            return try XCProjFile(path: path)
+        }
+        return try PBXProjectFile(path: path)
     }
 
     // MARK: - Source

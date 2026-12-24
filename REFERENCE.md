@@ -8,6 +8,11 @@ is allowed to add, and where Keel's answers stop.
 
 ## Reading a project
 
+### Xcode project formats
+
+Keel reads `project.pbxproj` and the newer `project.xcproj`. From an
+`.xcconfig` it takes only `SWIFT_VERSION`.
+
 ### Swift packages
 
 A folder with a `Package.swift` and no Xcode project beside it is read as a
