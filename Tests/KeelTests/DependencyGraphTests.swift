@@ -64,6 +64,29 @@ struct DependencyGraphTests {
         )).build()
     }
 
+    @Test("Two targets with a type of the same name do not make a cycle")
+    func sameNameInTwoTargets() {
+        func target(_ name: String) -> Target {
+            Target(
+                name: name, productType: .library, bundleIdentifier: nil,
+                deploymentTarget: nil, swiftVersion: nil, platform: nil, strictConcurrency: nil
+            )
+        }
+        let graph = build(
+            targets: [target("Kit"), target("cli")],
+            files: [
+                file("Kit/Doctor.swift", "struct Doctor {}"),
+                file("cli/Doctor.swift", "struct Doctor { var options: Options }"),
+                file("cli/Options.swift", "struct Options {}"),
+                file("cli/Main.swift", "struct Main { let doctor: Doctor }"),
+            ]
+        )
+
+        let links = graph.links.filter { $0.origin == .typeReference }
+        #expect(Set(links.map(\.file)) == ["cli/Doctor.swift", "cli/Main.swift"])
+        #expect(links.allSatisfy { $0.from.owner.target == "cli" && $0.to.owner.target == "cli" })
+    }
+
     /// Two features, each with one type, the first naming the second.
     private func twoFeatures(crossing: Bool) -> DependencyGraph {
         build(

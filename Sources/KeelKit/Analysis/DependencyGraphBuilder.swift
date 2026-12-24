@@ -73,12 +73,16 @@ struct DependencyGraphBuilder {
 
     /// One link per type reference, between the files the two types live in.
     private func typeLinks() -> [DependencyLink] {
-        let nodes = Dictionary(
-            inputs.typeGraph.nodes.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first }
-        )
+        // Every declaration of a name, since two targets may each have one.
+        let nodes = Dictionary(grouping: inputs.typeGraph.nodes, by: \.name)
+        func node(_ name: String, in path: String?) -> TypeNode? {
+            nodes[name]?.first { $0.path == path } ?? nodes[name]?.first
+        }
 
         return inputs.typeGraph.references.compactMap { reference in
-            guard let subject = nodes[reference.from], let object = nodes[reference.to] else {
+            guard let subject = node(reference.from, in: reference.fromPath),
+                  let object = node(reference.to, in: reference.toPath)
+            else {
                 return nil
             }
             return DependencyLink(

@@ -377,6 +377,29 @@ struct ArchitectureDetectorTests {
         #expect(request.networkingAccess.value != .unknown)
     }
 
+    @Test("A plain value nested as `API` is not networking; a type named for one is")
+    func nestedAPIValuesAreNotClients() {
+        // Reported on Keel's own source: `IsolationHazard.API` gave a tool
+        // with no network a networking layer.
+        let listed = detect([
+            "Hazard.swift": """
+                struct Hazard {
+                    enum API: String, Codable { case audio }
+                    let api: API
+                }
+                """,
+        ])
+        #expect(listed.networkingAccess.value == .unknown)
+
+        let client = detect([
+            "Api.swift": """
+                struct WeatherAPI {}
+                struct Loader { let api: WeatherAPI }
+                """,
+        ])
+        #expect(client.networkingAccess.value != .unknown)
+    }
+
     @Test("Building plain data that others are handed is not composing an app")
     func plainDataIsNotComposed() {
         // Reported on Keel's own source: the builder of a dependency graph was
