@@ -26,11 +26,59 @@ struct XCProjFile: XcodeProjectFile {
         self.path = path
         guard
             let data = try? Data(contentsOf: path.appendingPathComponent("project.xcproj")),
-            let root = try? JSONSerialization.jsonObject(with: data, options: [.json5Allowed]) as? [String: Any]
+            let root = try? JSONSerialization.jsonObject(with: Self.plainJSON(data)) as? [String: Any]
         else {
             throw PBXProjectFile.ParseError.malformed(path: path.lastPathComponent)
         }
         self.root = root
+    }
+
+    /// Drops comments and trailing commas, leaving strings alone. Linux's
+    /// Foundation has no option to accept them.
+    static func plainJSON(_ data: Data) -> Data {
+        let bytes = [UInt8](data)
+        var output: [UInt8] = []
+        output.reserveCapacity(bytes.count)
+        /// Where a comma sits that only space and comments have followed.
+        var comma: Int?
+        var index = 0
+
+        func starts(_ pair: String) -> Bool {
+            index + 1 < bytes.count && bytes[index...index + 1].elementsEqual(pair.utf8)
+        }
+
+        while index < bytes.count {
+            let byte = bytes[index]
+            if starts("//") {
+                while index < bytes.count, bytes[index] != UInt8(ascii: "\n") { index += 1 }
+            } else if starts("/*") {
+                index += 2
+                while index < bytes.count, !starts("*/") { index += 1 }
+                index += 2
+            } else if byte == UInt8(ascii: "\"") {
+                // Copy the whole string, an escaped character with its slash.
+                var end = index + 1
+                while end < bytes.count, bytes[end] != UInt8(ascii: "\"") {
+                    end += bytes[end] == UInt8(ascii: "\\") ? 2 : 1
+                }
+                let next = min(end + 1, bytes.count)
+                output += bytes[index..<next]
+                index = next
+                comma = nil
+            } else {
+                if byte == UInt8(ascii: ",") {
+                    comma = output.count
+                } else if byte == UInt8(ascii: "}") || byte == UInt8(ascii: "]") {
+                    if let comma { output[comma] = UInt8(ascii: " ") }
+                    comma = nil
+                } else if !" \t\r\n".utf8.contains(byte) {
+                    comma = nil
+                }
+                output.append(byte)
+                index += 1
+            }
+        }
+        return Data(output)
     }
 
     var usesSynchronizedFolders: Bool {

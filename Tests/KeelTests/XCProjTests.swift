@@ -39,6 +39,23 @@ struct XCProjTests {
         }
         """
 
+    @Test("Comments and trailing commas are dropped, strings are left alone")
+    func plainJSON() throws {
+        let source = #"""
+            // top
+            { "url": "https://a.b/*c*/", "quote": "say \"hi,}\"", /* gone */
+              "list": [1, 2, /* last */ ], "slash": "\\",
+            }
+            """#
+        let data = XCProjFile.plainJSON(Data(source.utf8))
+        let read = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(read["url"] as? String == "https://a.b/*c*/")
+        #expect(read["quote"] as? String == #"say "hi,}""#)
+        #expect(read["list"] as? [Int] == [1, 2])
+        #expect(read["slash"] as? String == #"\"#)
+    }
+
     @Test("Targets, settings, packages and folders are read")
     func reads() throws {
         let root = URL(fileURLWithPath: NSTemporaryDirectory())
