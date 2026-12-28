@@ -99,36 +99,40 @@ public struct ImpactAnalysis {
         }
 
         let targetNames = Set(targets.map(\.name))
-        let nodes = Dictionary(graph.nodes.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        let targetIDs = Set(targets.map(\.id))
+        let nodes = Dictionary(graph.nodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        func reaching(_ ids: Set<TypeID>) -> [TypeReference] {
+            graph.references.filter { !ids.isDisjoint(with: $0.possibleToIDs) }
+        }
 
         // Direct: one row per referring type, every way it refers, first line.
-        let incoming = graph.references.filter { targetNames.contains($0.to) && !targetNames.contains($0.from) }
-        let byType = Dictionary(grouping: incoming, by: \.from)
-        let direct = byType.map { name, references -> Dependent in
+        let incoming = reaching(targetIDs).filter { !targetIDs.contains($0.fromID) }
+        let byType = Dictionary(grouping: incoming, by: \.fromID)
+        let direct = byType.map { id, references -> Dependent in
             let sorted = references.sorted { ($0.file, $0.line) < ($1.file, $1.line) }
             var kinds: [String] = []
             for reference in sorted where !kinds.contains(reference.kind.displayName) {
                 kinds.append(reference.kind.displayName)
             }
             return Dependent(
-                name: name,
-                feature: nodes[name]?.owner.feature,
+                name: id.name,
+                feature: nodes[id]?.owner.feature,
                 how: kinds,
                 location: sorted[0].location,
                 certain: sorted.contains { $0.support == .observed }
             )
         }
-        .sorted { ($0.feature ?? "", $0.name) < ($1.feature ?? "", $1.name) }
+        .sorted { ($0.feature ?? "", $0.name, $0.location) < ($1.feature ?? "", $1.name, $1.location) }
 
         // Indirect: breadth-first over whoever refers to the previous level.
-        var seen = targetNames.union(direct.map(\.name))
-        var frontier = Set(direct.map(\.name))
+        var seen = targetIDs.union(byType.keys)
+        var frontier = Set(byType.keys)
         var indirect: [[String]] = []
         var level = 1
         while level < depth, !frontier.isEmpty {
-            let next = Set(graph.references.filter { frontier.contains($0.to) }.map(\.from)).subtracting(seen)
+            let next = Set(reaching(frontier).map(\.fromID)).subtracting(seen)
             guard !next.isEmpty else { break }
-            indirect.append(next.sorted())
+            indirect.append(Set(next.map(\.name)).sorted())
             seen.formUnion(next)
             frontier = next
             level += 1
@@ -142,15 +146,17 @@ public struct ImpactAnalysis {
             .flatMap(\.inheritedTypes))
             .intersection(declaredProtocols)
             .subtracting(targetNames)
+        var throughProtocols: Set<TypeID> = []
         let viaProtocols = conformed.sorted().compactMap { name -> ProtocolReach? in
-            let users = Set(graph.references(to: name).map(\.from))
+            let users = Set(graph.references(to: name).map(\.fromID))
                 .subtracting(seen)
                 // Other conformances are siblings, not users.
-                .subtracting(graph.references(to: name).filter { $0.kind == .conformance || $0.kind == .inheritsOrConforms }.map(\.from))
-            return users.isEmpty ? nil : ProtocolReach(protocol: name, dependents: users.sorted())
+                .subtracting(graph.references(to: name).filter { $0.kind == .conformance || $0.kind == .inheritsOrConforms }.map(\.fromID))
+            throughProtocols.formUnion(users)
+            return users.isEmpty ? nil : ProtocolReach(protocol: name, dependents: Set(users.map(\.name)).sorted())
         }
 
-        let reached = direct.map(\.name) + indirect.flatMap { $0 } + viaProtocols.flatMap(\.dependents)
+        let reached = seen.subtracting(targetIDs).union(throughProtocols)
         let features = Set(reached.compactMap { nodes[$0]?.owner.feature }).sorted()
 
         let files = Set(targets.map(\.path))

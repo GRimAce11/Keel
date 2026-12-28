@@ -104,6 +104,40 @@ struct DependencyGraphTests {
         #expect(links.allSatisfy { $0.from.file == "cli/Money+Rate.swift" })
     }
 
+    private func typeGraph(targets: [String], files: [FileAnalysis]) -> TypeGraph {
+        TypeGraphBuilder(inputs: .init(
+            targets: targets.map { target($0, .library) },
+            modules: [], features: [],
+            analysis: SourceAnalysis(files: files)
+        )).build()
+    }
+
+    @Test("A finding reads the role of the type meant, not of its namesake")
+    func namesakeRoleIsNotBorrowed() {
+        let graph = typeGraph(targets: ["Alpha", "Beta"], files: [
+            file("Alpha/Card.swift", "struct Card: View {}"),
+            file("Beta/Card.swift", "struct Card { let client: APIClient }"),
+            file("Beta/APIClient.swift", "final class APIClient {}"),
+        ])
+
+        #expect(!graph.findings.contains { $0.rule == .viewReachesClient })
+    }
+
+    @Test("A mention no target settles keeps every namesake possible")
+    func unsettledNamesKeepEveryCandidate() {
+        let graph = typeGraph(targets: ["Alpha", "Beta", "Gamma"], files: [
+            file("Alpha/Session.swift", "struct Session {}"),
+            file("Beta/Session.swift", "struct Session {}"),
+            file("Beta/Main.swift", "struct Main { let session: Session }"),
+            file("Gamma/Run.swift", "struct Run { let session: Session }"),
+        ])
+        let byFile = Dictionary(grouping: graph.references, by: \.file)
+
+        #expect(byFile["Beta/Main.swift"]?.map(\.toPath) == ["Beta/Session.swift"])
+        #expect(byFile["Beta/Main.swift"]?.first?.otherToPaths == nil)
+        #expect(byFile["Gamma/Run.swift"]?.first?.otherToPaths == ["Beta/Session.swift"])
+    }
+
     /// Two features, each with one type, the first naming the second.
     private func twoFeatures(crossing: Bool) -> DependencyGraph {
         build(

@@ -197,6 +197,27 @@ public struct TypeNode: Codable, Sendable, Equatable {
     }
 }
 
+/// Which declaration is meant. Two targets may each declare a name, so the
+/// name alone does not say.
+struct TypeID: Hashable {
+    let name: String
+    let path: String
+}
+
+extension TypeNode {
+    var id: TypeID { TypeID(name: name, path: path) }
+}
+
+extension TypeReference {
+    var fromID: TypeID { TypeID(name: from, path: fromPath ?? "") }
+    var toID: TypeID { TypeID(name: to, path: toPath ?? "") }
+    /// Every declaration this may reach: the one chosen, and the others when
+    /// the choice was a guess.
+    var possibleToIDs: [TypeID] {
+        [toID] + (otherToPaths ?? []).map { TypeID(name: to, path: $0) }
+    }
+}
+
 /// One type referring to another, and where it said so.
 public struct TypeReference: Codable, Sendable, Equatable {
     public let from: String
@@ -220,6 +241,9 @@ public struct TypeReference: Codable, Sendable, Equatable {
     /// Where the referring code belongs, when it is an `extension` kept in a
     /// different target from the type it extends.
     public var extensionOwner: FileOwnership?
+    /// The other files declaring `to`, when neither the file nor its target
+    /// settles which one is meant.
+    public var otherToPaths: [String]?
 
     public init(
         from: String,
@@ -230,7 +254,8 @@ public struct TypeReference: Codable, Sendable, Equatable {
         support: Support,
         fromPath: String? = nil,
         toPath: String? = nil,
-        extensionOwner: FileOwnership? = nil
+        extensionOwner: FileOwnership? = nil,
+        otherToPaths: [String]? = nil
     ) {
         self.from = from
         self.to = to
@@ -241,6 +266,7 @@ public struct TypeReference: Codable, Sendable, Equatable {
         self.fromPath = fromPath
         self.toPath = toPath
         self.extensionOwner = extensionOwner
+        self.otherToPaths = otherToPaths
     }
 
     public var location: String { "\(file):\(line)" }

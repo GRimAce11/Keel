@@ -96,6 +96,7 @@ public struct SymbolLookup {
         let graph = model.typeGraph
         let node = graph.nodes.first { $0.name == declaration.name && $0.path == declaration.path }
         let isTest = SourceAnalysis.isTestPath(declaration.path)
+        let id = TypeID(name: declaration.name, path: declaration.path)
 
         let extensions = model.analysis.types
             .filter { $0.kind == .extensionOf && $0.name == declaration.name }
@@ -104,8 +105,8 @@ public struct SymbolLookup {
         // The graph is production code only. A test type has no edges there,
         // and saying "used by nothing" about it would be wrong rather than
         // merely incomplete, so its lists are left empty and `isTest` says why.
-        let usedBy = isTest ? [] : Self.uniqueSorted(graph.references(to: declaration.name).map(\.from), excluding: declaration.name)
-        let uses = isTest ? [] : Self.uniqueSorted(graph.references(from: declaration.name).map(\.to), excluding: declaration.name)
+        let usedBy = isTest ? [] : Self.uniqueSorted(graph.references.filter { $0.possibleToIDs.contains(id) }.map(\.from), excluding: declaration.name)
+        let uses = isTest ? [] : Self.uniqueSorted(graph.references.filter { $0.fromID == id }.map(\.to), excluding: declaration.name)
 
         return Match(
             name: declaration.name,

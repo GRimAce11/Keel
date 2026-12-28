@@ -34,7 +34,7 @@ public struct ProjectChecker {
     /// ask it questions, and rebuilding it per question would turn one pass
     /// over the project into a dozen.
     private let dependencies: DependencyGraph
-    private let nodesByName: [String: TypeNode]
+    private let nodesByID: [TypeID: TypeNode]
     private let declaredProtocols: Set<String>
 
     public init(model: ProjectModel) {
@@ -42,8 +42,8 @@ public struct ProjectChecker {
         analysis = model.analysis.excludingTests()
         typeGraph = model.typeGraph
         dependencies = model.dependencyGraph()
-        nodesByName = Dictionary(
-            model.typeGraph.nodes.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first }
+        nodesByID = Dictionary(
+            model.typeGraph.nodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }
         )
         declaredProtocols = model.analysis.excludingTests().declaredProtocolNames
     }
@@ -185,12 +185,12 @@ public struct ProjectChecker {
     /// constructing one is not opting out of anything.
     private func viewsConstructingInfrastructure() -> [Diagnostic] {
         let injected = Set(
-            typeGraph.references.filter { $0.kind == .initializerDependency }.map(\.to)
+            typeGraph.references.filter { $0.kind == .initializerDependency }.map(\.toID)
         )
         guard !injected.isEmpty else { return [] }
 
         let offending = references(fromViewsTo: [.client, .repository, .persistence, .service])
-            .filter { $0.kind == .constructorReference && injected.contains($0.to) }
+            .filter { $0.kind == .constructorReference && injected.contains($0.toID) }
 
         return grouped(offending).map { subject, references in
             diagnostic(
@@ -218,17 +218,17 @@ public struct ProjectChecker {
             repositories
                 .filter { repository in
                     typeGraph.references.contains {
-                        $0.from == repository.name && $0.kind == .conformance
+                        $0.fromID == repository.id && $0.kind == .conformance
                             && declaredProtocols.contains($0.to)
                     }
                 }
-                .map(\.name)
+                .map(\.id)
         )
         // Established means most of them, not one of them.
         guard abstracted.count * 2 > repositories.count else { return [] }
 
         let offending = typeGraph.references.filter { reference in
-            guard abstracted.contains(reference.to), reference.kind.isStructural else { return false }
+            guard abstracted.contains(reference.toID), reference.kind.isStructural else { return false }
             // The composition root knowing its concrete types is its job.
             guard reference.from != model.architecture.compositionRoot else { return false }
             // A repository's own protocol conformance is the boundary, not a
@@ -319,7 +319,7 @@ public struct ProjectChecker {
     /// handled by its own rule.
     private func references(fromViewsTo roles: Set<TypeRole>) -> [TypeReference] {
         typeGraph.references.filter { reference in
-            guard let from = node(reference.from), let to = node(reference.to) else { return false }
+            guard let from = node(reference.fromID), let to = node(reference.toID) else { return false }
             guard from.role == .view || from.role == .viewController else { return false }
             guard roles.contains(to.role) else { return false }
             return reference.kind.isStructural || reference.kind == .constructorReference
@@ -328,15 +328,15 @@ public struct ProjectChecker {
 
     /// One diagnostic per referring type, rather than one per reference.
     private func grouped(_ references: [TypeReference]) -> [(TypeNode, [TypeReference])] {
-        var bySubject: [String: [TypeReference]] = [:]
+        var bySubject: [TypeID: [TypeReference]] = [:]
         for reference in references {
-            bySubject[reference.from, default: []].append(reference)
+            bySubject[reference.fromID, default: []].append(reference)
         }
         return bySubject
-            .compactMap { name, references in
-                node(name).map { ($0, references.sorted { ($0.file, $0.line) < ($1.file, $1.line) }) }
+            .compactMap { id, references in
+                node(id).map { ($0, references.sorted { ($0.file, $0.line) < ($1.file, $1.line) }) }
             }
-            .sorted { $0.0.name < $1.0.name }
+            .sorted { ($0.0.name, $0.0.path) < ($1.0.name, $1.0.path) }
     }
 
     /// Builds the finding, deriving severity from how firmly it is established.
@@ -355,8 +355,8 @@ public struct ProjectChecker {
     ) -> Diagnostic {
         let established = references.allSatisfy { reference in
             reference.support == .observed
-                && node(reference.from)?.roleSupport == .observed
-                && node(reference.to)?.roleSupport == .observed
+                && node(reference.fromID)?.roleSupport == .observed
+                && node(reference.toID)?.roleSupport == .observed
         }
 
         return Diagnostic(
@@ -371,8 +371,8 @@ public struct ProjectChecker {
         )
     }
 
-    private func node(_ name: String) -> TypeNode? {
-        nodesByName[name]
+    private func node(_ id: TypeID) -> TypeNode? {
+        nodesByID[id]
     }
 
     /// A view model observing differently from the rest of the project.

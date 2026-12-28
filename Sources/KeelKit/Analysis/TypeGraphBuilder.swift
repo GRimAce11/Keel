@@ -176,7 +176,7 @@ struct TypeGraphBuilder {
                     owner: resolver.ownership(of: declaration.path)
                 )
             }
-            .sorted { $0.name < $1.name }
+            .sorted { ($0.name, $0.path) < ($1.name, $1.path) }
 
         let references = resolve(
             byQualifiedName: byQualifiedName,
@@ -278,6 +278,13 @@ struct TypeGraphBuilder {
                 let crossesTargets = writer.target != nil && declarer.target != nil
                     && writer.target != declarer.target
 
+                // Settled by the file, or by being the only one in the
+                // mentioning target. Otherwise the others stay possible.
+                let own = writer.target
+                let settled = matches.contains { $0.path == file.path }
+                    || (own != nil && matches.filter { target(of: $0.path) == own }.count == 1)
+                let others = settled ? [] : matches.map(\.path).filter { $0 != object.path }
+
                 found.append(
                     TypeReference(
                         from: subject.name,
@@ -292,7 +299,8 @@ struct TypeGraphBuilder {
                         support: matches.count == 1 ? .observed : .conventional,
                         fromPath: subject.path,
                         toPath: object.path,
-                        extensionOwner: crossesTargets ? writer : nil
+                        extensionOwner: crossesTargets ? writer : nil,
+                        otherToPaths: others.isEmpty ? nil : others.sorted()
                     )
                 )
             }
@@ -427,7 +435,7 @@ struct TypeGraphBuilder {
     /// Relationships that usually mean something is wrong, reported without
     /// being judged.
     private func findings(in references: [TypeReference], nodes: [TypeNode]) -> [RelationshipFinding] {
-        let byName = Dictionary(nodes.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        let byID = Dictionary(nodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let moduleRoles = Dictionary(
             inputs.modules.map { ($0.name, $0.role) }, uniquingKeysWith: { first, _ in first }
         )
@@ -435,30 +443,33 @@ struct TypeGraphBuilder {
         var grouped: [Signature: [TypeReference]] = [:]
 
         for reference in references {
-            guard var subject = byName[reference.from], let object = byName[reference.to] else {
+            guard var subject = byID[reference.fromID], let object = byID[reference.toID] else {
                 continue
             }
             if let owner = reference.extensionOwner { subject = subject.owned(by: owner) }
             for rule in Self.rules(from: subject, to: object, moduleRoles: moduleRoles) {
                 grouped[
-                    Signature(rule: rule, subject: subject.name, object: object.name), default: []
+                    Signature(rule: rule, subject: subject.id, object: object.id), default: []
                 ].append(reference)
             }
         }
 
         return grouped
             .map { signature, evidence in
-                let subject = byName[signature.subject]
-                let object = byName[signature.object]
+                let subject = byID[signature.subject]
+                let object = byID[signature.object]
                 return RelationshipFinding(
                     rule: signature.rule,
-                    subject: signature.subject,
-                    object: signature.object,
+                    subject: signature.subject.name,
+                    object: signature.object.name,
                     support: Self.weaker(subject?.roleSupport, object?.roleSupport),
                     evidence: evidence
                 )
             }
-            .sorted { ($0.rule.rawValue, $0.subject, $0.object) < ($1.rule.rawValue, $1.subject, $1.object) }
+            .sorted {
+                ($0.rule.rawValue, $0.subject, $0.object, $0.evidence.first?.file ?? "")
+                    < ($1.rule.rawValue, $1.subject, $1.object, $1.evidence.first?.file ?? "")
+            }
     }
 
     /// Which rules one relationship trips. Usually none.
@@ -516,7 +527,7 @@ struct TypeGraphBuilder {
 
     private struct Signature: Hashable {
         let rule: RelationshipFinding.Rule
-        let subject: String
-        let object: String
+        let subject: TypeID
+        let object: TypeID
     }
 }

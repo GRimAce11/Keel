@@ -291,7 +291,7 @@ public struct Explorer {
             console.detail("Owner   \(owner)")
         }
 
-        let outgoing = model.typeGraph.references(from: node.name)
+        let outgoing = model.typeGraph.references.filter { $0.fromID == node.id }
         console.write()
         console.detail("Refers to")
         if outgoing.isEmpty {
@@ -302,7 +302,7 @@ public struct Explorer {
             }
         }
 
-        let incoming = model.typeGraph.references(to: node.name)
+        let incoming = model.typeGraph.references.filter { $0.possibleToIDs.contains(node.id) }
         console.write()
         console.detail("Referred to by")
         if incoming.isEmpty {
