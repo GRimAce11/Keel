@@ -485,16 +485,16 @@ struct ArchitectureDetector {
             )
         }
 
-        let names = Set(targets.map(\.name))
+        let ids = Set(targets.map(\.id))
         let roles = Dictionary(
-            typeGraph.nodes.map { ($0.name, $0.role) }, uniquingKeysWith: { first, _ in first }
+            typeGraph.nodes.map { ($0.id, $0.role) }, uniquingKeysWith: { first, _ in first }
         )
-        let inbound = typeGraph.references.filter { names.contains($0.to) && !names.contains($0.from) }
+        let inbound = typeGraph.references.filter { ids.contains($0.toID) && !ids.contains($0.fromID) }
 
-        let byViews = inbound.filter { roles[$0.from] == .view || roles[$0.from] == .viewController }
-        let byViewModels = inbound.filter { roles[$0.from] == .viewModel }
+        let byViews = inbound.filter { roles[$0.fromID] == .view || roles[$0.fromID] == .viewController }
+        let byViewModels = inbound.filter { roles[$0.fromID] == .viewModel }
         let byOthers = inbound.filter {
-            let role = roles[$0.from]
+            let role = roles[$0.fromID]
             return role != .view && role != .viewController && role != .viewModel
         }
 
@@ -940,13 +940,13 @@ struct ArchitectureDetector {
     /// References from a view or view controller to a type in one of the given
     /// roles.
     private func viewsReaching(roles: Set<TypeRole>) -> [TypeReference] {
-        let byName = Dictionary(
-            typeGraph.nodes.map { ($0.name, $0.role) }, uniquingKeysWith: { first, _ in first }
+        let byID = Dictionary(
+            typeGraph.nodes.map { ($0.id, $0.role) }, uniquingKeysWith: { first, _ in first }
         )
         return typeGraph.references.filter { reference in
-            let from = byName[reference.from]
+            let from = byID[reference.fromID]
             guard from == .view || from == .viewController else { return false }
-            guard let to = byName[reference.to] else { return false }
+            guard let to = byID[reference.toID] else { return false }
             return roles.contains(to)
         }
     }
