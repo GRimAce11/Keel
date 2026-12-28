@@ -269,6 +269,15 @@ struct TypeGraphBuilder {
                 let key = Key(from: subject.name, to: object.name, kind: usage.kind, line: usage.line, file: file.path)
                 guard seen.insert(key).inserted else { continue }
 
+                // An `extension` of another target's type is compiled into
+                // the target that writes it, so the dependency is that one's.
+                // Within a target it stays with the type, wherever the
+                // extension is kept.
+                let writer = resolver.ownership(of: file.path)
+                let declarer = resolver.ownership(of: subject.path)
+                let crossesTargets = writer.target != nil && declarer.target != nil
+                    && writer.target != declarer.target
+
                 found.append(
                     TypeReference(
                         from: subject.name,
@@ -282,7 +291,8 @@ struct TypeGraphBuilder {
                         // syntax alone cannot close that, so it is not claimed.
                         support: matches.count == 1 ? .observed : .conventional,
                         fromPath: subject.path,
-                        toPath: object.path
+                        toPath: object.path,
+                        extensionOwner: crossesTargets ? writer : nil
                     )
                 )
             }
@@ -425,9 +435,10 @@ struct TypeGraphBuilder {
         var grouped: [Signature: [TypeReference]] = [:]
 
         for reference in references {
-            guard let subject = byName[reference.from], let object = byName[reference.to] else {
+            guard var subject = byName[reference.from], let object = byName[reference.to] else {
                 continue
             }
+            if let owner = reference.extensionOwner { subject = subject.owned(by: owner) }
             for rule in Self.rules(from: subject, to: object, moduleRoles: moduleRoles) {
                 grouped[
                     Signature(rule: rule, subject: subject.name, object: object.name), default: []

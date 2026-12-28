@@ -87,7 +87,9 @@ struct DependencyGraphBuilder {
             }
             return DependencyLink(
                 from: DependencyEndpoint(
-                    type: subject.name, file: subject.path, owner: subject.owner
+                    type: subject.name,
+                    file: reference.extensionOwner == nil ? subject.path : reference.file,
+                    owner: reference.extensionOwner ?? subject.owner
                 ),
                 to: DependencyEndpoint(
                     type: object.name, file: object.path, owner: object.owner
