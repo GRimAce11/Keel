@@ -61,6 +61,8 @@ public struct FileAnalysis: Codable, Sendable, Equatable {
     public let throwingFunctionCount: Int
     /// Callbacks that may trap when a framework runs them off the main thread.
     public var isolationHazards: [IsolationHazard] = []
+    /// `UserDefaults` and Keychain use, which no import reveals.
+    public var storageUses: [StorageUse] = []
 
     init(
         path: String,
@@ -95,6 +97,7 @@ public struct FileAnalysis: Codable, Sendable, Equatable {
             throwingFunctionCount: throwingFunctionCount
         )
         copy.isolationHazards = isolationHazards
+        copy.storageUses = storageUses
         return copy
     }
 }

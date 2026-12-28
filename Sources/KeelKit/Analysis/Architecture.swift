@@ -240,6 +240,7 @@ public struct Architecture: Codable, Sendable, Equatable {
         case .swiftData: return "SwiftData"
         case .coreData: return "Core Data"
         case .mixed: return "SwiftData and Core Data"
+        case .userDefaults, .keychain, .userDefaultsAndKeychain: return persistence.value.displayName
         case .unknown: return nil
         }
     }
@@ -544,7 +545,7 @@ extension PersistenceStyle {
         case .swiftData: return "Room"
         case .coreData: return "Realm"
         case .mixed: return "Room and Realm"
-        case .unknown: return displayName
+        case .userDefaults, .keychain, .userDefaultsAndKeychain, .unknown: return displayName
         }
     }
 }
@@ -652,14 +653,18 @@ public enum ConcurrencyStyle: String, ArchitectureValue {
     }
 }
 
-/// What the app stores data with, where a framework says so.
+/// What the app stores data with.
 ///
-/// `unknown` means no persistence framework is imported — not that the app
-/// stores nothing. `UserDefaults` and a file on disk leave no import behind.
+/// A database framework is named when one is imported; failing that, the use
+/// of `UserDefaults` or the Keychain is. `unknown` means none was found — not
+/// that the app stores nothing, since a file on disk is not looked for.
 public enum PersistenceStyle: String, ArchitectureValue {
     case swiftData
     case coreData
     case mixed
+    case userDefaults
+    case keychain
+    case userDefaultsAndKeychain
     case unknown
 
     public var displayName: String {
@@ -667,7 +672,10 @@ public enum PersistenceStyle: String, ArchitectureValue {
         case .swiftData: return "SwiftData"
         case .coreData: return "Core Data"
         case .mixed: return "SwiftData and Core Data"
-        case .unknown: return "None imported"
+        case .userDefaults: return "UserDefaults"
+        case .keychain: return "Keychain"
+        case .userDefaultsAndKeychain: return "UserDefaults and Keychain"
+        case .unknown: return "None found"
         }
     }
 }

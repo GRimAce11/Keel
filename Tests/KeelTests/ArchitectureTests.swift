@@ -309,6 +309,27 @@ struct ArchitectureDetectorTests {
         #expect(neither.persistence.support == .undetermined)
     }
 
+    @Test("Without a database, UserDefaults and Keychain use is named")
+    func detectsStorageWithoutDatabase() {
+        let defaults = detect(["A.swift": "struct Settings { @AppStorage(\"theme\") var theme = \"\" }"])
+        #expect(defaults.persistence.value == .userDefaults)
+
+        let injected = detect(["A.swift": "struct Store { let defaults: UserDefaults }"])
+        #expect(injected.persistence.value == .userDefaults)
+
+        let keychain = detect(["A.swift": "func save(q: CFDictionary) { SecItemAdd(q, nil) }"])
+        #expect(keychain.persistence.value == .keychain)
+
+        let both = detect([
+            "A.swift": "func read() { _ = UserDefaults.standard }",
+            "B.swift": "func save(q: CFDictionary) { SecItemDelete(q) }",
+        ])
+        #expect(both.persistence.value == .userDefaultsAndKeychain)
+
+        let onlyTests = detect(["AppTests/A.swift": "func reset() { _ = UserDefaults.standard }"])
+        #expect(onlyTests.persistence.value == .unknown)
+    }
+
     // MARK: - Wiring
 
     @Test("A fixture that builds its own initializer's values is not a composition root")

@@ -297,17 +297,26 @@ public struct ImpactAnalysis {
         } else {
             let near = result.tests.filter { !$0.distant }
             let distant = result.tests.count - near.count
+            // Files naming the target are the ones to run first, so where there
+            // are any, those reaching it only through a user are counted.
+            let direct = near.filter(\.direct)
+            let shown = direct.isEmpty ? near : direct
+            let indirect = near.count - shown.count
             if near.isEmpty {
                 lines.append("TESTS\n  No test file names this or what uses it directly.")
             } else {
-                lines.append("TESTS TO RUN (\(Prose.count(near.count, "file")))")
+                lines.append("TESTS TO RUN (\(Prose.count(shown.count, "file")))")
             }
-            for test in near.prefix(Self.testLimit) {
+            for test in shown.prefix(Self.testLimit) {
                 let names = test.mentions.prefix(4).joined(separator: ", ") + (test.mentions.count > 4 ? ", …" : "")
                 lines.append("  \(test.location)  \(test.direct ? "names" : "through") \(names)")
             }
-            if near.count > Self.testLimit {
-                lines.append("  … and \(near.count - Self.testLimit) more. `--json` lists them all.")
+            if shown.count > Self.testLimit {
+                lines.append("  … and \(shown.count - Self.testLimit) more. `--json` lists them all.")
+            }
+            if indirect > 0 {
+                lines.append("  \(Prose.count(indirect, "more file")) \(indirect == 1 ? "names" : "name") "
+                    + "only something that uses it. `--json` lists them all.")
             }
             if distant > 0 {
                 lines.append("  \(Prose.count(distant, "more file")) \(distant == 1 ? "names" : "name") "
