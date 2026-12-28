@@ -36,6 +36,8 @@ struct IgnoreCommentTests {
 
         let unexplained = "// keel:ignore some-rule\nstruct A {}"
         #expect(apply(unexplained, [finding("some-rule", "App/A.swift:2")]) == 0)
+        // The end of a hyphenated name is not a reason for the start of it.
+        #expect(IgnoreComment.find(in: "// keel:ignore task-loads-only-once").isEmpty)
     }
 
     @Test("Windows line endings count lines the same way")

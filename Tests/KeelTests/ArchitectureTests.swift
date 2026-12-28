@@ -320,6 +320,10 @@ struct ArchitectureDetectorTests {
         let keychain = detect(["A.swift": "func save(q: CFDictionary) { SecItemAdd(q, nil) }"])
         #expect(keychain.persistence.value == .keychain)
 
+        // Only the Keychain's own functions, not a type named like one.
+        let lookalike = detect(["A.swift": "struct SecItemRow {}\nlet row = SecItemRow()"])
+        #expect(lookalike.persistence.value == .unknown)
+
         let both = detect([
             "A.swift": "func read() { _ = UserDefaults.standard }",
             "B.swift": "func save(q: CFDictionary) { SecItemDelete(q) }",

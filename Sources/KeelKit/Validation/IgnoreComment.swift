@@ -13,7 +13,9 @@ public struct IgnoreComment: Codable, Sendable, Equatable {
     /// Nothing but the comment is on its line.
     public let standsAlone: Bool
 
-    private static let pattern = #"//\s*keel:ignore\s+([a-z0-9-]+)\s*(?:-|—|:)\s*(\S.*?)\s*$"#
+    /// A dash needs a space before it, or the last word of a rule's name would
+    /// be read as the reason.
+    private static let pattern = #"//\s*keel:ignore\s+([a-z0-9-]+)(?:\s+(?:-|—)|\s*:)\s*(\S.*?)\s*$"#
 
     static func find(in source: String) -> [IgnoreComment] {
         // Built only for the rare file that has one.

@@ -64,6 +64,27 @@ struct LoadOnceTaskTests {
             }
             """)
         #expect(detached.isEmpty)
+
+        // The other branch loads the model that is already there.
+        let loadsInElse = found("""
+            if viewModel == nil {
+                viewModel = ViewModel()
+                await viewModel?.load()
+            } else {
+                await viewModel?.load()
+            }
+            """)
+        #expect(loadsInElse.isEmpty)
+
+        let loadsInGuard = found("""
+            guard viewModel == nil else {
+                await viewModel?.load()
+                return
+            }
+            viewModel = ViewModel()
+            await viewModel?.load()
+            """)
+        #expect(loadsInGuard.isEmpty)
     }
 
     @Test("A task with an id says when it runs again")
