@@ -10,12 +10,11 @@
 [![Reads](https://img.shields.io/badge/Reads-iOS%20%C2%B7%20Android-3DDC84?style=for-the-badge&labelColor=0D1117&logo=android&logoColor=3DDC84)](#android)
 [![License](https://img.shields.io/badge/License-MIT-8957E5?style=for-the-badge&labelColor=0D1117)](LICENSE)
 [![GRimAce11/Keel MCP server](https://glama.ai/mcp/servers/GRimAce11/Keel/badges/score.svg)](https://glama.ai/mcp/servers/GRimAce11/Keel)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-grimace11-keel-12d72dba/badge.svg)](https://www.tensorblock.co/mcp/servers/github-grimace11-keel-12d72dba)
 
 <samp>**No dependencies in generated code · Works offline · AI optional, never automatic**</samp>
 
 </div>
-
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-grimace11-keel-12d72dba/badge.svg)](https://www.tensorblock.co/mcp/servers/github-grimace11-keel-12d72dba)
 
 ---
 
