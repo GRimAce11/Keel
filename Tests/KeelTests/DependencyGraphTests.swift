@@ -87,6 +87,23 @@ struct DependencyGraphTests {
         #expect(links.allSatisfy { $0.from.owner.target == "cli" && $0.to.owner.target == "cli" })
     }
 
+    @Test("An extension kept in another target belongs to that target")
+    func extensionInAnotherTarget() {
+        let graph = build(
+            targets: [target("Kit", .library), target("cli")],
+            files: [
+                file("Kit/Money.swift", "struct Money {}"),
+                file("cli/Rate.swift", "struct Rate {}"),
+                file("cli/Money+Rate.swift", "extension Money { init(rate: Rate) {} }"),
+            ]
+        )
+
+        let links = graph.links.filter { $0.origin == .typeReference }
+        #expect(links.map(\.file) == ["cli/Money+Rate.swift"])
+        #expect(links.allSatisfy { $0.from.owner.target == "cli" && $0.to.owner.target == "cli" })
+        #expect(links.allSatisfy { $0.from.file == "cli/Money+Rate.swift" })
+    }
+
     /// Two features, each with one type, the first naming the second.
     private func twoFeatures(crossing: Bool) -> DependencyGraph {
         build(

@@ -187,6 +187,14 @@ public struct TypeNode: Codable, Sendable, Equatable {
     }
 
     public var location: String { "\(path):\(line)" }
+
+    /// The same type, as seen from an extension another target keeps.
+    func owned(by owner: FileOwnership) -> TypeNode {
+        TypeNode(
+            name: name, kind: kind, path: path, line: line,
+            role: role, roleSupport: roleSupport, owner: owner
+        )
+    }
 }
 
 /// One type referring to another, and where it said so.
@@ -209,6 +217,9 @@ public struct TypeReference: Codable, Sendable, Equatable {
     /// meant when two targets each declare one.
     public var fromPath: String?
     public var toPath: String?
+    /// Where the referring code belongs, when it is an `extension` kept in a
+    /// different target from the type it extends.
+    public var extensionOwner: FileOwnership?
 
     public init(
         from: String,
@@ -218,7 +229,8 @@ public struct TypeReference: Codable, Sendable, Equatable {
         line: Int,
         support: Support,
         fromPath: String? = nil,
-        toPath: String? = nil
+        toPath: String? = nil,
+        extensionOwner: FileOwnership? = nil
     ) {
         self.from = from
         self.to = to
@@ -228,6 +240,7 @@ public struct TypeReference: Codable, Sendable, Equatable {
         self.support = support
         self.fromPath = fromPath
         self.toPath = toPath
+        self.extensionOwner = extensionOwner
     }
 
     public var location: String { "\(file):\(line)" }
