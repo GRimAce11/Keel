@@ -1,9 +1,13 @@
 name: CI
 
 on:
+  # A change that touches only Markdown cannot break the build, so it does not
+  # start the matrix. One other file in the change is enough to run all of it.
   push:
     branches: [main]
+    paths-ignore: ['**.md']
   pull_request:
+    paths-ignore: ['**.md']
   # A generator rots on Apple's schedule, not on yours: a new Xcode can break
   # generated projects while Keel's own source is untouched. The weekly run is
   # what tells you which week that happened.
