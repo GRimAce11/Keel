@@ -168,7 +168,8 @@ struct QueryTests {
         let analysis = ImpactAnalysis(model: try Self.model())
         let result = analysis.analyse("ArticleRepository")
 
-        #expect(result.tests.contains { $0.direct })
+        let namesTarget = result.tests.contains { $0.direct }
+        #expect(namesTarget)
         #expect(!analysis.text(for: result).contains("  through "))
     }
 
