@@ -63,6 +63,7 @@ public struct SwiftSourceAnalyzer: Sendable {
         )
         analysis.isolationHazards = hazards.hazards()
         analysis.storageUses = storage.uses
+        analysis.ignoreComments = IgnoreComment.find(in: source)
         return analysis
     }
 
