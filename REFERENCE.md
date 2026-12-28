@@ -370,6 +370,10 @@ keel check --github       # annotations, for a pull request
 keel doctor               # can this machine build what Keel generates?
 ```
 
+`task-loads-only-once`, an iOS warning: a `.task` that creates its model only
+while there is none and awaits the load inside that check. Cancelled once, the
+screen is never loaded again.
+
 Two rules look for crashes that appear only at run time, both warnings. On iOS,
 `main-actor-callback-off-main`: a callback a system framework runs off the main
 thread, written on the main actor, which traps in Swift 6 language mode. It

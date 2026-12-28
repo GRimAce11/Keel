@@ -178,6 +178,21 @@ public enum CheckRules {
         // MARK: Runtime traps
 
         CheckRule(
+            id: "task-loads-only-once",
+            summary: "A .task creates its model once and awaits the load inside that check.",
+            explanation: """
+                Leaving the screen cancels the task. Coming back, the model \
+                exists, so the load is skipped and the screen can stay loading. \
+                Create the model under the check and call load outside it, with \
+                load returning early once it has its data. Keel cannot see \
+                whether your load already recovers from being cancelled.
+                """,
+            severityPolicy: """
+                Warning, always. The shape is in the source; whether the screen \
+                gets stuck depends on what the load does when cancelled.
+                """
+        ),
+        CheckRule(
             id: "main-actor-callback-off-main",
             summary: "A callback that runs off the main thread is on the main actor.",
             explanation: """

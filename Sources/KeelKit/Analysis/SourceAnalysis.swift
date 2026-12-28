@@ -63,6 +63,8 @@ public struct FileAnalysis: Codable, Sendable, Equatable {
     public var isolationHazards: [IsolationHazard] = []
     /// `UserDefaults` and Keychain use, which no import reveals.
     public var storageUses: [StorageUse] = []
+    /// `.task` blocks that can leave a screen loading for good.
+    public var loadOnceTasks: [LoadOnceTask] = []
 
     init(
         path: String,
@@ -98,6 +100,7 @@ public struct FileAnalysis: Codable, Sendable, Equatable {
         )
         copy.isolationHazards = isolationHazards
         copy.storageUses = storageUses
+        copy.loadOnceTasks = loadOnceTasks
         return copy
     }
 }
