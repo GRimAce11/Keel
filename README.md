@@ -15,6 +15,8 @@
 
 </div>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-grimace11-keel-12d72dba/badge.svg)](https://www.tensorblock.co/mcp/servers/github-grimace11-keel-12d72dba)
+
 ---
 
 ## Install
