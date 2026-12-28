@@ -852,7 +852,7 @@ flowchart TD
 |---|---|---|
 | **Reads** | iOS and Android projects | Android projects |
 | **Install** | `brew install GRimAce11/tap/keel` | `install.sh`, or the release archive |
-| **Generates** (`new`, `add`) | Xcode projects | Not available |
+| **Generates** (`new`, `add`) | Xcode and Android projects | Android projects |
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/GRimAce11/Keel/main/install.sh | sh
