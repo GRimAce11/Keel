@@ -20,18 +20,68 @@
 
 ## Install
 
+Pick your computer, paste the command into a terminal, and you're done.
+
+### macOS
+
+```bash
+brew install GRimAce11/tap/keel
+```
+
+`brew: command not found`? Install [Homebrew](https://brew.sh) first, then run it again.
+
+### Linux
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/GRimAce11/Keel/main/install.sh | sh
 ```
 
-| Where | What Keel reads | How it installs |
-|---|---|---|
-| **macOS** | iOS and Android projects | Homebrew: `brew install GRimAce11/tap/keel` |
-| **Linux**, and **Windows through WSL** | Android projects | The release binary for x86_64 or arm64, under `~/.local`, no sudo |
+### Windows
 
-iOS projects are read on macOS only, since that is where they are built. On
-Linux, a folder holding only an Xcode project is refused with that reason, and
-`keel new` and `keel add` create iOS projects on macOS, and Android projects on both.
+1. In PowerShell, run `wsl --install` ([Microsoft's guide](https://learn.microsoft.com/windows/wsl/install)).
+2. Open the Ubuntu terminal.
+3. Run the Linux command above.
+
+### Check that it worked
+
+```bash
+keel --version
+```
+
+A version number means Keel is ready. Next, go to [Try it](#try-it).
+
+> **macOS** reads iOS and Android projects. **Linux and Windows** read Android
+> projects only, since iOS projects need a Mac.
+
+<details>
+<summary><b>Something went wrong?</b></summary>
+
+- **`keel: command not found` on Linux or WSL.** Add Keel's folder to your `PATH`:
+
+  ```bash
+  echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
+  ```
+
+  Using zsh? Replace `~/.bashrc` with `~/.zshrc`.
+
+- **The Mac install takes several minutes.** Keel comes ready-built for Apple
+  silicon Macs on macOS 15 or 26. Other Macs compile it, which needs Xcode 16 or newer.
+
+</details>
+
+<details>
+<summary><b>Requirements, upgrading and removing</b></summary>
+
+| | macOS | Linux and WSL |
+|---|---|---|
+| **Needs** | macOS 14 or newer, Homebrew | x86_64 or arm64, glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+), `curl` |
+| **Upgrade** | `brew upgrade keel` | Run the install command again |
+| **Remove** | `brew uninstall keel` | `rm -rf ~/.local/lib/keel ~/.local/bin/keel` |
+
+The Linux install needs no Swift and no `sudo`. It checks the download's SHA-256
+and installs under `~/.local`. You can also [build from source](REFERENCE.md#building-from-source).
+
+</details>
 
 ## Try it
 
