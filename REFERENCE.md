@@ -431,6 +431,20 @@ dependency path, and the rule's rationale; it changes nothing about the exit
 code, and falls through to the plain report when there is no terminal, so a stray
 flag in CI never waits for somebody who is not there.
 
+### Ignoring one finding
+
+When a finding is wrong, say so where it is, with a reason:
+
+```swift
+// keel:ignore <rule> - <why this one is fine>
+```
+
+`<rule>` is the name in brackets under the finding. The comment covers its own
+line, or the line below when it stands alone, and works in Swift and Kotlin.
+Without a reason it does nothing. `check` says how many findings were ignored.
+A finding about the whole project or a whole file has no line to comment on; a
+baseline covers those.
+
 ### Adopting it on a codebase that already fails
 
 ```bash

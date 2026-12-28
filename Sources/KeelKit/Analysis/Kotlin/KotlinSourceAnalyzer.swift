@@ -36,7 +36,7 @@ struct KotlinSourceAnalyzer: Sendable {
         }
         var walker = Walker(path: path)
         walker.walkFile(syntax.root)
-        return FileAnalysis(
+        var analysis = FileAnalysis(
             path: path,
             imports: walker.imports,
             types: walker.types,
@@ -45,6 +45,8 @@ struct KotlinSourceAnalyzer: Sendable {
             asyncFunctionCount: walker.asyncFunctionCount,
             throwingFunctionCount: 0
         )
+        analysis.ignoreComments = IgnoreComment.find(in: source)
+        return analysis
     }
 }
 

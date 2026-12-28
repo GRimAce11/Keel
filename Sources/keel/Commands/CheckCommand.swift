@@ -59,7 +59,7 @@ struct Check: ParsableCommand {
             throw ExitCode.failure
         }
 
-        let everything = ProjectChecker(model: model).check()
+        let (everything, ignored) = ProjectChecker(model: model).checkCountingIgnored()
 
         if writeBaseline {
             try record(everything, at: root, console: console)
@@ -85,6 +85,10 @@ struct Check: ParsableCommand {
             // rather than waiting for somebody who is not there. A CI log is
             // the commonest place for a stray flag to end up.
             render(diagnostics, for: model, console: console)
+        }
+
+        if ignored > 0, !json, !github {
+            console.detail("\(count(ignored, "finding")) ignored by `keel:ignore` comments.")
         }
 
         // Neither machine format gets the baseline note: JSON has a shape to

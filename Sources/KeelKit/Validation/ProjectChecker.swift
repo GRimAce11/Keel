@@ -48,7 +48,13 @@ public struct ProjectChecker {
         declaredProtocols = model.analysis.excludingTests().declaredProtocolNames
     }
 
+    /// Findings, less those a `keel:ignore` comment covers.
     public func check() -> [Diagnostic] {
+        checkCountingIgnored().remaining
+    }
+
+    /// The count travels with the findings: what a comment hides is still said.
+    public func checkCountingIgnored() -> (remaining: [Diagnostic], ignored: Int) {
         var diagnostics: [Diagnostic] = []
         // Rules about Swift and Xcode: schemes, `@MainActor`, `@Observable`,
         // framework imports. They have no meaning in a Kotlin project, and
@@ -77,7 +83,7 @@ public struct ProjectChecker {
         diagnostics += layerInversions()
 
         if model.platform == .android { diagnostics = diagnostics.map(Self.inKotlinTerms) }
-        return diagnostics.ordered()
+        return IgnoreComment.apply(model.analysis.files, to: diagnostics.ordered())
     }
 
     /// Kotlin calls a protocol an interface.

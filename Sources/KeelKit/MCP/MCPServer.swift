@@ -251,12 +251,13 @@ public final class MCPServer {
     }
 
     private func checkText(model: ProjectModel, baseline: CheckBaseline?, limit: Int, explain: Bool) -> String {
-        let everything = ProjectChecker(model: model).check()
+        let (everything, ignored) = ProjectChecker(model: model).checkCountingIgnored()
         let outcome = baseline?.apply(to: everything)
         let findings = (outcome?.remaining ?? everything).ordered()
 
         var lines = ["\(Prose.count(findings.errors.count, "error")), \(Prose.count(findings.warnings.count, "warning"))"
-            + ((outcome?.accepted ?? 0) > 0 ? ", \(outcome!.accepted) more accepted by the baseline" : "")]
+            + ((outcome?.accepted ?? 0) > 0 ? ", \(outcome!.accepted) more accepted by the baseline" : "")
+            + (ignored > 0 ? ", \(ignored) ignored by comments" : "")]
         if let unread = model.unread { lines.append(unread) }
         var explained = Set<String>()
         for finding in findings.prefix(limit) {
