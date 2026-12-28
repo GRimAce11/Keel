@@ -163,6 +163,16 @@ struct QueryTests {
         #expect(analysis.text(for: result).contains("TESTS TO RUN"))
     }
 
+    @Test("Where a test names the target, indirect ones are counted, not listed")
+    func countsIndirectTests() throws {
+        let analysis = ImpactAnalysis(model: try Self.model())
+        let result = analysis.analyse("ArticleRepository")
+
+        let namesTarget = result.tests.contains { $0.direct }
+        #expect(namesTarget)
+        #expect(!analysis.text(for: result).contains("  through "))
+    }
+
     @Test("Tests stay out of the type graph")
     func testsStayOutOfTheGraph() throws {
         let model = try Self.model()

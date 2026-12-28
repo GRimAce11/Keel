@@ -751,12 +751,36 @@ struct ArchitectureDetector {
         case (true, false): return Finding(value: .swiftData, evidence: swiftData)
         case (false, true): return Finding(value: .coreData, evidence: coreData)
         case (false, false):
-            // Not the same as "stores nothing": UserDefaults and a file on
-            // disk leave no import behind.
-            return Finding(
-                value: .unknown,
-                evidence: [.init("Neither SwiftData nor CoreData is imported.", basis: .observedFact)]
-            )
+            return storageWithoutDatabase()
+        }
+    }
+
+    /// `UserDefaults` and the Keychain leave no import behind, so they are
+    /// looked for by use. Test code does not say what the app stores.
+    private func storageWithoutDatabase() -> Finding<PersistenceStyle> {
+        let uses = analysis.files
+            .filter { !SourceAnalysis.isTestPath($0.path) }
+            .flatMap(\.storageUses)
+        let defaults = uses.filter { $0.store == .userDefaults }
+        let keychain = uses.filter { $0.store == .keychain }
+
+        var evidence: [ArchitectureEvidence] = [
+            .init("Neither SwiftData nor CoreData is imported.", basis: .observedFact)
+        ]
+        for (name, found) in [("UserDefaults", defaults), ("The Keychain", keychain)] where !found.isEmpty {
+            evidence.append(.init(
+                "\(name) used in \(Prose.count(Set(found.map(\.path)).count, "file")).",
+                basis: .observedFact,
+                locations: found.map { "\($0.path):\($0.line)" }
+            ))
+        }
+
+        switch (defaults.isEmpty, keychain.isEmpty) {
+        case (false, false): return Finding(value: .userDefaultsAndKeychain, evidence: evidence)
+        case (false, true): return Finding(value: .userDefaults, evidence: evidence)
+        case (true, false): return Finding(value: .keychain, evidence: evidence)
+        // Still not "stores nothing": a file on disk is not looked for.
+        case (true, true): return Finding(value: .unknown, evidence: evidence)
         }
     }
 

@@ -49,6 +49,9 @@ public struct SwiftSourceAnalyzer: Sendable {
         let hazards = IsolationHazardVisitor(path: path, converter: converter)
         hazards.walk(tree)
 
+        let storage = StorageUseVisitor(path: path, converter: converter)
+        storage.walk(tree)
+
         var analysis = FileAnalysis(
             path: path,
             imports: visitor.imports,
@@ -59,6 +62,7 @@ public struct SwiftSourceAnalyzer: Sendable {
             throwingFunctionCount: visitor.throwingFunctionCount
         )
         analysis.isolationHazards = hazards.hazards()
+        analysis.storageUses = storage.uses
         return analysis
     }
 
