@@ -1,0 +1,86 @@
+import Testing
+@testable import KeelKit
+
+@Suite("A .task that loads only once")
+struct LoadOnceTaskTests {
+
+    private func found(_ body: String) -> [LoadOnceTask] {
+        let source = """
+            struct Screen: View {
+                var body: some View {
+                    Text("x")
+                        .task {
+            \(body)
+                        }
+                }
+            }
+            """
+        return SwiftSourceAnalyzer().analyze(source: source, path: "App/Screen.swift").loadOnceTasks
+    }
+
+    @Test("Creating the model under a nil check, then awaiting, is found")
+    func findsTheShape() {
+        let inIf = found("""
+            if viewModel == nil {
+                viewModel = ViewModel()
+                await viewModel?.load()
+            }
+            """)
+        #expect(inIf.map(\.property) == ["viewModel"])
+        #expect(inIf.map(\.line) == [5])
+
+        let afterGuard = found("""
+            guard self.viewModel == nil else { return }
+            let model = ViewModel()
+            self.viewModel = model
+            await model.load()
+            """)
+        #expect(afterGuard.map(\.property) == ["viewModel"])
+    }
+
+    @Test("Shapes that run the load again are left alone")
+    func staysQuiet() {
+        // Loads on every appearance.
+        let outside = found("""
+            if viewModel == nil { viewModel = ViewModel() }
+            await viewModel?.load()
+            """)
+        #expect(outside.isEmpty)
+
+        // Cancelled, this leaves nil behind and is tried again.
+        let assignsTheResult = found("""
+            if items == nil {
+                items = await fetch()
+                await track()
+            }
+            """)
+        #expect(assignsTheResult.isEmpty)
+
+        // The await belongs to another task.
+        let detached = found("""
+            if viewModel == nil {
+                viewModel = ViewModel()
+                Task { await viewModel?.load() }
+            }
+            """)
+        #expect(detached.isEmpty)
+    }
+
+    @Test("A task with an id says when it runs again")
+    func skipsIdentifiedTasks() {
+        let source = """
+            struct Screen: View {
+                var body: some View {
+                    Text("x").task(id: key) {
+                        if model == nil {
+                            model = Model()
+                            await model?.load()
+                        }
+                    }
+                }
+            }
+            """
+        let analysis = SwiftSourceAnalyzer().analyze(source: source, path: "App/Screen.swift")
+        #expect(analysis.loadOnceTasks.isEmpty)
+    }
+}

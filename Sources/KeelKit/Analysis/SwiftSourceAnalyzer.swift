@@ -52,6 +52,9 @@ public struct SwiftSourceAnalyzer: Sendable {
         let storage = StorageUseVisitor(path: path, converter: converter)
         storage.walk(tree)
 
+        let loadOnce = LoadOnceTaskVisitor(path: path, converter: converter)
+        loadOnce.walk(tree)
+
         var analysis = FileAnalysis(
             path: path,
             imports: visitor.imports,
@@ -63,6 +66,7 @@ public struct SwiftSourceAnalyzer: Sendable {
         )
         analysis.isolationHazards = hazards.hazards()
         analysis.storageUses = storage.uses
+        analysis.loadOnceTasks = loadOnce.tasks
         analysis.ignoreComments = IgnoreComment.find(in: source)
         return analysis
     }

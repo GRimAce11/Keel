@@ -67,6 +67,7 @@ public struct ProjectChecker {
             diagnostics += viewModelObservationConsistency()
             diagnostics += viewsOwningInfrastructure()
             diagnostics += callbacksOffTheMainActor()
+            diagnostics += tasksThatLoadOnlyOnce()
         }
         diagnostics += keepRulesDroppingConstructors()
         diagnostics += repositoriesWithoutProtocols()
@@ -133,6 +134,19 @@ public struct ProjectChecker {
                     + "is on the main actor but runs off the main thread.",
                 location: "\(hazard.path):\(hazard.line)",
                 detail: CheckRules.rule("main-actor-callback-off-main")?.explanation
+            )
+        }
+    }
+
+    /// `.task` blocks that skip the load once the model exists.
+    private func tasksThatLoadOnlyOnce() -> [Diagnostic] {
+        analysis.files.flatMap(\.loadOnceTasks).map { task in
+            Diagnostic(
+                rule: "task-loads-only-once",
+                severity: .warning,
+                message: "`.task` loads only while `\(task.property)` is nil, so a cancelled load is not run again.",
+                location: "\(task.path):\(task.line)",
+                detail: CheckRules.rule("task-loads-only-once")?.explanation
             )
         }
     }
