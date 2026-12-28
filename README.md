@@ -9,6 +9,7 @@
 [![Runs on](https://img.shields.io/badge/Runs%20on-macOS%2014%2B%20%C2%B7%20Linux-0A84FF?style=for-the-badge&labelColor=0D1117)](#install)
 [![Reads](https://img.shields.io/badge/Reads-iOS%20%C2%B7%20Android-3DDC84?style=for-the-badge&labelColor=0D1117&logo=android&logoColor=3DDC84)](#android)
 [![License](https://img.shields.io/badge/License-MIT-8957E5?style=for-the-badge&labelColor=0D1117)](LICENSE)
+[![GRimAce11/Keel MCP server](https://glama.ai/mcp/servers/GRimAce11/Keel/badges/score.svg)](https://glama.ai/mcp/servers/GRimAce11/Keel)
 
 <samp>**No dependencies in generated code · Works offline · AI optional, never automatic**</samp>
 
