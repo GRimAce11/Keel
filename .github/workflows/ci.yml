@@ -25,8 +25,53 @@ permissions:
   contents: read
 
 jobs:
+  # A pull request runs only the jobs its files can affect. Every other event,
+  # the push to main included, runs them all, which catches what this misses.
+  changes:
+    name: Find what changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      generation: ${{ steps.filter.outputs.generation }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge commit and its first parent, the target branch.
+          fetch-depth: 2
+
+      - name: Sort the changed files
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "generation=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only --no-renames HEAD^1 HEAD > changed.txt
+          cat changed.txt
+
+          # Anything that can change what `swift build` or `swift test` does.
+          if grep -qE '^(Sources/|Tests/|Scripts/|Package\.(swift|resolved)$|\.github/workflows/ci\.yml$)' changed.txt; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # What `keel new` and `keel add feature` are made of. A release only
+          # changes the version number, so that file is left out.
+          if grep -v '/KeelVersion\.swift$' changed.txt | grep -qE '^(Sources/KeelKit/(Generation|Resources|Configuration|Shared|CLI)/|Sources/KeelKit/Analysis/(ProjectScanner|LayoutScanner|Kotlin/(GradleProject|ProjectScanner))|Sources/keel/(Keel\.swift$|Commands/(New|Add)Command)|Scripts/verify-generated\.sh$|Package\.(swift|resolved)$|\.github/workflows/ci\.yml$)'; then
+            echo "generation=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "generation=false" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
     name: Keel tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -50,6 +95,8 @@ jobs:
 
   linux:
     name: Linux
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # Keel reads Android projects, and Android developers mostly work on Linux
     # or Windows (through WSL). The reading commands must build and pass there;
     # generating and building Xcode projects stays on the macOS jobs.
@@ -65,11 +112,13 @@ jobs:
       - name: Test
         run: swift test
 
-  # Android builds on Linux, where runners are not scarce, so every push builds
-  # these. keel runs in the Swift container; Gradle runs on the runner, which
+  # Android builds on Linux, where runners are not scarce, so every change to
+  # generation builds these. keel runs in the Swift container; Gradle runs on the runner, which
   # has the Android SDK.
   android:
     name: Android, ${{ matrix.label }}
+    needs: changes
+    if: needs.changes.outputs.generation == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -102,12 +151,13 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           ./gradlew ${{ matrix.tasks }} --no-daemon
 
-  # Each generated-project job needs a macOS runner of its own, so a push builds
-  # only the fullest one. The variants run weekly and on demand.
+  # Each generated-project job needs a macOS runner of its own, so only the
+  # fullest one is built outside the weekly and manual runs. The variants run weekly and on demand.
   generated:
     name: ${{ matrix.label }}
     runs-on: macos-latest
-    needs: test
+    needs: [changes, test]
+    if: needs.changes.outputs.generation == 'true'
     timeout-minutes: 30
     strategy:
       matrix:
