@@ -20,8 +20,11 @@ public struct IgnoreComment: Codable, Sendable, Equatable {
         guard source.contains("keel:ignore"),
               let expression = try? NSRegularExpression(pattern: Self.pattern)
         else { return [] }
-        return source.components(separatedBy: "\n").enumerated().compactMap { index, raw in
-            let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Split by scalar: "\r\n" is one `Character`, which a split on "\n" may
+        // not break.
+        let lines = source.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false)
+        return lines.enumerated().compactMap { index, raw in
+            let text = String(raw).trimmingCharacters(in: .whitespacesAndNewlines)
             let whole = NSRange(text.startIndex..., in: text)
             guard let match = expression.firstMatch(in: text, range: whole),
                   let rule = Range(match.range(at: 1), in: text),
