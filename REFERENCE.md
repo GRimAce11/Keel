@@ -445,6 +445,15 @@ Without a reason it does nothing. `check` says how many findings were ignored.
 A finding about the whole project or a whole file has no line to comment on; a
 baseline covers those.
 
+### Reporting a false alarm
+
+```bash
+keel report <rule> [--at File.swift:12]
+```
+
+Prints the Keel version, the rule and the flagged code with your names,
+strings and comments replaced. Nothing is sent anywhere.
+
 ### Adopting it on a codebase that already fails
 
 ```bash
