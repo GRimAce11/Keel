@@ -134,6 +134,7 @@ reason to reach for Keel is the codebase you have already got.
 | `keel mcp` | Serve `context`, `where`, `impact` and `check` to a coding agent as MCP tools |
 | `keel check` | Validate against the project's real architecture boundaries |
 | `keel diff` | What this branch changed architecturally, and what it made worse |
+| `keel report` | A bug report for a false alarm, with your names replaced |
 | `keel document` | Write `PROJECT.md`, diagrams included |
 | `keel doctor` | Diagnose the toolchain and project |
 | `keel new` | Create a new iOS or Android project |

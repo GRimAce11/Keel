@@ -28,6 +28,7 @@ struct Keel: ParsableCommand {
             MCP.self,
             Check.self,
             Diff.self,
+            Report.self,
             Document.self,
             Doctor.self,
             New.self,
