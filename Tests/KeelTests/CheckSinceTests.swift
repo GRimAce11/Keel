@@ -151,9 +151,20 @@ struct CheckSinceTests {
     @Test("A finding partly fixed is not new because it is worded differently")
     func partlyFixed() throws {
         let found = try added(
-            before: ["A.swift": "struct Home {\n"], [warning("A.swift:1", "Home refers to AlphaClient")],
-            after: ["A.swift": "struct Home {\n"], [warning("A.swift:1", "Home refers to BetaClient")]
+            before: ["A.swift": "struct Home {\n"], [warning("A.swift:1", "Home refers to AlphaClient and BetaClient.")],
+            after: ["A.swift": "struct Home {\n"], [warning("A.swift:1", "Home refers to BetaClient.")]
         )
         #expect(found.isEmpty)
+    }
+
+    @Test("A finding that names something new is new, added or swapped")
+    func gotWorse() throws {
+        for message in ["Home refers to AlphaClient and BetaClient.", "Home refers to BetaClient."] {
+            let found = try added(
+                before: ["A.swift": "struct Home {\n"], [warning("A.swift:1", "Home refers to AlphaClient.")],
+                after: ["A.swift": "struct Home {\n"], [warning("A.swift:1", message)]
+            )
+            #expect(found == ["A.swift:1"], "\(message)")
+        }
     }
 }

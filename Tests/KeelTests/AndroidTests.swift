@@ -38,6 +38,22 @@ struct AndroidTests {
         #expect(file.types.first { $0.name == "Outer.Mode" }?.accessLevel == "private")
     }
 
+    @Test("A comment before annotations does not lose them")
+    func commentBeforeAnnotations() {
+        let file = analyze("""
+            class A {
+            }
+            // any comment
+            @Module
+            @InstallIn(SingletonComponent::class)
+            object DevicesModule {
+            }
+            """)
+        let module = file.types.first { $0.name == "DevicesModule" }
+        #expect(module?.attributes == ["Module", "InstallIn"])
+        #expect(module?.line == 4)
+    }
+
     @Test("A supertype with a constructor call is a superclass; without one, an interface")
     func supertypes() {
         let file = analyze("class ProfileViewModel(val repo: ProfileRepository) : ViewModel(), Loadable<Profile>\n")
