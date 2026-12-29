@@ -9,12 +9,30 @@ import TreeSitterKotlin
 /// field names and text — a dozen functions, not a framework.
 final class KotlinSyntax {
 
-    let source: [UInt8]
+    private(set) var source: [UInt8]
     private let parser: OpaquePointer
     private let tree: OpaquePointer
 
-    init?(source text: String) {
-        source = Array(text.utf8)
+    /// The grammar loses the annotations of a declaration when a comment comes
+    /// before one with arguments, so comments are blanked and the file read
+    /// again. Lines and offsets stay where they were.
+    convenience init?(source text: String) {
+        let bytes = Array(text.utf8)
+        guard let first = KotlinSyntax(bytes: bytes) else { return nil }
+        let comments = first.root.descendants()
+            .filter { $0.type.hasSuffix("comment") }
+            .map { Int(ts_node_start_byte($0.raw))..<Int(ts_node_end_byte($0.raw)) }
+        var blanked = bytes
+        for range in comments {
+            for index in range where blanked[index] != UInt8(ascii: "\n") && blanked[index] != UInt8(ascii: "\r") {
+                blanked[index] = UInt8(ascii: " ")
+            }
+        }
+        self.init(bytes: blanked)
+    }
+
+    private init?(bytes: [UInt8]) {
+        source = bytes
         guard let parser = ts_parser_new() else { return nil }
         guard ts_parser_set_language(parser, tree_sitter_kotlin()) else {
             ts_parser_delete(parser)

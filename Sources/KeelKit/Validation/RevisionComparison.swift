@@ -70,6 +70,10 @@ public enum RevisionComparison {
             scope = number.flatMap { within.indices.contains($0 - 1) ? within[$0 - 1] : nil }
         }
 
+        var words: Set<Substring> {
+            Set(message.split { !$0.isLetter && !$0.isNumber && $0 != "_" })
+        }
+
         func says(sameAs other: Finding) -> Bool {
             rule == other.rule && message == other.message && text == other.text && scope == other.scope
         }
@@ -102,10 +106,10 @@ public enum RevisionComparison {
             return moved[before.file]?[line] == target
         }
         // An unchanged line with the same rule, worded differently because part
-        // of what it named is gone.
+        // of what it named is gone. Anything newly named makes it a new finding.
         pair { before, after in
             guard before.rule == after.rule, before.file == after.file, before.chain == nil, after.chain == nil,
-                  let line = before.line, let target = after.line
+                  let line = before.line, let target = after.line, after.words.isSubset(of: before.words)
             else { return false }
             return moved[before.file]?[line] == target
         }

@@ -23,9 +23,10 @@ public struct LoadOnceTask: Codable, Sendable, Equatable {
 }
 
 /// An `else` runs when the model already exists. It is taken to load again, and
-/// left alone, when it awaits (or starts with `async let`) a call on the model,
-/// a helper of the view's own, or the very call the first load makes. A call on
-/// anything else, such as logging, is not.
+/// left alone, when it awaits (or starts with `async let`) something of the
+/// model's, including under another name it is bound to there, a helper of the
+/// view's own, or the very call the first load makes. A call on anything else,
+/// such as logging, is not.
 ///
 /// Looks for that one shape and nothing wider: the assignment comes first, in
 /// a statement of its own, and the `await` after it. Assigning what was
@@ -99,21 +100,47 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
     }
 
     private static func reloads(_ name: String, in otherwise: Syntax, like first: [CodeBlockItemSyntax]) -> Bool {
-        let loaded = Set(first.flatMap { awaited(in: Syntax($0)) }.compactMap(called))
-        return awaited(in: otherwise).compactMap(called).contains { call in
-            // No receiver is a method of the view's own.
-            !call.contains(".") || call.hasPrefix("\(name).") || loaded.contains(call)
+        let loaded = Set(first.flatMap { awaited(in: Syntax($0)) }.filter(isCall).map(written))
+        let model = aliases(of: name, in: otherwise)
+        return awaited(in: otherwise).contains { expression in
+            let what = written(expression)
+            if model.contains(where: { what.hasPrefix($0 + ".") }) { return true }
+            // A call with no receiver is a method of the view's own.
+            return isCall(expression) && (!what.contains(".") || loaded.contains(what))
         }
     }
 
-    /// What a call calls, without `self` or optional marks: `model.load` in
-    /// `try self.model?.load()`.
-    private static func called(_ expression: ExprSyntax) -> String? {
-        if let attempt = expression.as(TryExprSyntax.self) { return called(attempt.expression) }
-        guard let call = expression.as(FunctionCallExprSyntax.self) else { return nil }
-        let written = call.calledExpression.trimmedDescription
-            .filter { !$0.isWhitespace && $0 != "?" && $0 != "!" }
-        return written.hasPrefix("self.") ? String(written.dropFirst(5)) : written
+    /// `name`, and what `let m = model` or `if let m = model` calls it.
+    private static func aliases(of name: String, in node: Syntax) -> Set<String> {
+        var names: Set<String> = [name]
+        var stack = [node]
+        while let next = stack.popLast() {
+            if let binding = next.as(OptionalBindingConditionSyntax.self),
+               let value = binding.initializer?.value, written(value) == name {
+                names.insert(binding.pattern.trimmedDescription)
+            }
+            if let binding = next.as(PatternBindingSyntax.self),
+               let value = binding.initializer?.value, written(value) == name {
+                names.insert(binding.pattern.trimmedDescription)
+            }
+            stack.append(contentsOf: next.children(viewMode: .sourceAccurate))
+        }
+        return names
+    }
+
+    private static func isCall(_ expression: ExprSyntax) -> Bool {
+        if let attempt = expression.as(TryExprSyntax.self) { return isCall(attempt.expression) }
+        return expression.is(FunctionCallExprSyntax.self)
+    }
+
+    /// What is called, or read, without `self`, `Self` or optional marks:
+    /// `model.load` in `try self.model?.load()`.
+    private static func written(_ expression: ExprSyntax) -> String {
+        if let attempt = expression.as(TryExprSyntax.self) { return written(attempt.expression) }
+        let named = expression.as(FunctionCallExprSyntax.self)?.calledExpression ?? expression
+        let text = named.trimmedDescription.filter { !$0.isWhitespace && $0 != "?" && $0 != "!" }
+        for prefix in ["self.", "Self."] where text.hasPrefix(prefix) { return String(text.dropFirst(5)) }
+        return text
     }
 
     private static func awaited(in node: Syntax) -> [ExprSyntax] {

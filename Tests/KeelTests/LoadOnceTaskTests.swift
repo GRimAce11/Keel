@@ -72,6 +72,10 @@ struct LoadOnceTaskTests {
                 """)
         }
         #expect(shape("await refresh()").isEmpty)
+        #expect(shape("if let existing = model { await existing.load() }").isEmpty)
+        #expect(shape("let m = model\nawait m?.load()").isEmpty)
+        #expect(shape("await Self.reload(model)").isEmpty)
+        #expect(shape("await model?.loading.value").isEmpty)
         #expect(shape("async let again = model?.load()\n_ = await again").isEmpty)
         #expect(shape("await analytics.load()").count == 1)
         #expect(shape("await Analytics.log(screen: model?.id)").count == 1)
