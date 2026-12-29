@@ -71,27 +71,11 @@ struct Diff: ParsableCommand {
         _ comparison: GitRevision.Comparison,
         at root: URL
     ) throws -> ArchitectureDelta {
-        let (repository, relativePath) = try GitRevision.locate(root)
-
-        func scan(_ revision: String) throws -> ProjectModel {
-            let sha = try GitRevision.resolve(revision, in: repository)
-            return try GitRevision.withWorktree(sha, of: repository) { worktree in
-                let directory = relativePath.isEmpty
-                    ? worktree
-                    : worktree.appendingPathComponent(relativePath)
-                do {
-                    return try ProjectScanner(root: directory, platform: try platformOption.resolved()).scan()
-                } catch {
-                    // A revision from before the project existed is a real
-                    // answer, not a crash.
-                    throw GitRevision.Failure.noProject(revision: revision)
-                }
-            }
-        }
-
-        let before = try scan(comparison.before)
-        let after = try comparison.after.map(scan)
-            ?? ProjectScanner(root: root, platform: try platformOption.resolved()).scan()
+        let platform = try platformOption.resolved()
+        let before = try GitRevision.scan(comparison.before, of: root, platform: platform)
+        let after = try comparison.after.map {
+            try GitRevision.scan($0, of: root, platform: platform)
+        } ?? ProjectScanner(root: root, platform: platform).scan()
 
         return ArchitectureDelta(before: before, after: after)
     }

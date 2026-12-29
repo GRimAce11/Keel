@@ -47,6 +47,18 @@ struct Check: ParsableCommand {
     @Flag(name: .customLong("no-baseline"), help: "Report everything, ignoring any baseline.")
     var noBaseline = false
 
+    @Option(
+        name: .customLong("since"),
+        help: "Report only findings that are not there at this git revision, such as `main`."
+    )
+    var since: String?
+
+    func validate() throws {
+        if since != nil, writeBaseline {
+            throw ValidationError("--since compares with a revision; --write-baseline records today's findings. Use one.")
+        }
+    }
+
     func run() throws {
         let console = Console.shared
         let root = URL(fileURLWithPath: path ?? FileManager.default.currentDirectoryPath)
@@ -66,11 +78,25 @@ struct Check: ParsableCommand {
             return
         }
 
-        // A baseline is found, not configured. A project either has one or it
-        // does not, which keeps the common case flagless.
-        let baseline = noBaseline ? nil : CheckBaseline.load(from: root)
-        let outcome = baseline?.apply(to: everything)
-        let diagnostics = outcome?.remaining ?? everything
+        // `--since` takes the baseline's place: what was there at the revision
+        // is matched exactly as a baseline matches it, on rule and file.
+        // Applying both would let the file's allowance swallow new findings.
+        var outcome: CheckBaseline.Outcome?
+        let diagnostics: [Diagnostic]
+        if let since {
+            let earlier = try findings(at: since, of: root, console: console)
+            let compared = CheckBaseline(recording: earlier).apply(to: everything)
+            diagnostics = compared.remaining
+            if !json, !github, compared.accepted > 0 {
+                console.detail("\(count(compared.accepted, "finding")) already there at \(since), not shown.")
+            }
+        } else {
+            // A baseline is found, not configured. A project either has one or
+            // it does not, which keeps the common case flagless.
+            let baseline = noBaseline ? nil : CheckBaseline.load(from: root)
+            outcome = baseline?.apply(to: everything)
+            diagnostics = outcome?.remaining ?? everything
+        }
 
         if json {
             let encoder = JSONEncoder()
@@ -101,6 +127,17 @@ struct Check: ParsableCommand {
         // switched off.
         let failed = !diagnostics.errors.isEmpty || (strict && !diagnostics.isEmpty)
         if failed { throw ExitCode.failure }
+    }
+
+    private func findings(at revision: String, of root: URL, console: Console) throws -> [Diagnostic] {
+        do {
+            let model = try GitRevision.scan(revision, of: root, platform: try platformOption.resolved())
+            return ProjectChecker(model: model).check()
+        } catch let failure as GitRevision.Failure {
+            console.error(failure.description)
+            if let remedy = failure.remedy { console.detail(remedy) }
+            throw ExitCode(2)
+        }
     }
 
     // MARK: - Baseline

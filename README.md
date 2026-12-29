@@ -237,6 +237,7 @@ there. Two ways round that, and you can use both:
 
 ```bash
 keel check --write-baseline   # accept what is there, report only what is new
+keel check --since main        # report only findings that are new since main
 keel diff origin/main..HEAD   # fail only on what this branch made worse
 ```
 

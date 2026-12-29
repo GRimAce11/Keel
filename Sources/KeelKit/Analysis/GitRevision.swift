@@ -127,6 +127,30 @@ public enum GitRevision {
             .trimmingCharacters(in: .whitespacesAndNewlines) == "true"
     }
 
+    // MARK: - Reading a revision
+
+    /// The project as it was at `revision`, read in a temporary worktree.
+    public static func scan(
+        _ revision: String,
+        of path: URL,
+        platform: Platform?
+    ) throws -> ProjectModel {
+        let (repository, relativePath) = try locate(path)
+        let sha = try resolve(revision, in: repository)
+        return try withWorktree(sha, of: repository) { worktree in
+            let directory = relativePath.isEmpty
+                ? worktree
+                : worktree.appendingPathComponent(relativePath)
+            do {
+                return try ProjectScanner(root: directory, platform: platform).scan()
+            } catch {
+                // A revision from before the project existed is a real
+                // answer, not a crash.
+                throw Failure.noProject(revision: revision)
+            }
+        }
+    }
+
     // MARK: - Worktrees
 
     /// Checks `revision` out into a temporary directory, hands its path to
