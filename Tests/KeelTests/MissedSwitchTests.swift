@@ -54,6 +54,14 @@ struct MissedSwitchTests {
         for form in forms { #expect(missed(form).count == 1, "\(form)") }
     }
 
+    @Test("A case named none, and Self, are read as cases")
+    func noneAndSelf() {
+        let before = "enum Kind { case none, first\nfunc f() { switch self { case .none: break\ncase Self.first: break } } }"
+        let after = before.replacingOccurrences(of: "case none, first", with: "case none, first, second")
+        let found = MissedSwitch.find(before: analysis(before), after: analysis(after))
+        #expect(found.map(\.missing) == [["second"]])
+    }
+
     @Test("@unknown default, .some and literal cases are left alone")
     func leftAlone() {
         let forms = [

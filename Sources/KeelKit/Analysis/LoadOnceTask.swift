@@ -22,8 +22,9 @@ public struct LoadOnceTask: Codable, Sendable, Equatable {
     public let line: Int
 }
 
-/// An `else` that awaits runs when the model already exists, so a task with one
-/// is left alone.
+/// An `else` runs when the model already exists. One that awaits something on
+/// the model, or calls what the first load awaits, is taken to load again and
+/// left alone. Any other `await`, such as logging, is not.
 ///
 /// Looks for that one shape and nothing wider: the assignment comes first, in
 /// a statement of its own, and the `await` after it. Assigning what was
@@ -61,25 +62,51 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
                 ?? item.as(IfExprSyntax.self)
 
             if let branch, let name = Self.nilTested(branch.conditions) {
-                if let otherwise = branch.elseBody, Self.awaits(otherwise) { continue }
+                if let otherwise = branch.elseBody,
+                   Self.reloads(name, in: Syntax(otherwise), like: Array(branch.body.statements)) { continue }
                 report(name, at: branch, when: Array(branch.body.statements))
-            } else if let check = item.as(GuardStmtSyntax.self), let name = Self.nilTested(check.conditions),
-                      !Self.awaits(check.body) {
-                report(name, at: check, when: Array(statements.dropFirst(index + 1)))
+            } else if let check = item.as(GuardStmtSyntax.self), let name = Self.nilTested(check.conditions) {
+                let rest = Array(statements.dropFirst(index + 1))
+                if !Self.reloads(name, in: Syntax(check.body), like: rest) {
+                    report(name, at: check, when: rest)
+                }
             }
         }
     }
 
-    /// `x` in a condition written `x == nil` or `self.x == nil`.
+    /// `x` in a condition written `x == nil`, `self.x == nil` or `nil == x`.
     private static func nilTested(_ conditions: ConditionElementListSyntax) -> String? {
         for element in conditions {
             let words = element.condition.trimmedDescription
                 .split(whereSeparator: \.isWhitespace).map(String.init)
-            guard words.count == 3, words[1] == "==", words[2] == "nil" else { continue }
-            let name = words[0].hasPrefix("self.") ? String(words[0].dropFirst(5)) : words[0]
+            guard words.count == 3, words[1] == "==", words[0] == "nil" || words[2] == "nil" else { continue }
+            let tested = words[0] == "nil" ? words[2] : words[0]
+            let name = tested.hasPrefix("self.") ? String(tested.dropFirst(5)) : tested
             if !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) { return name }
         }
         return nil
+    }
+
+    private static func reloads(_ name: String, in otherwise: Syntax, like first: [CodeBlockItemSyntax]) -> Bool {
+        let loaded = Set(first.flatMap { awaited(in: Syntax($0)) }.compactMap(called))
+        return awaited(in: otherwise).contains { expression in
+            expression.tokens(viewMode: .sourceAccurate).contains { $0.text == name }
+                || called(expression).map(loaded.contains) == true
+        }
+    }
+
+    /// The name of the function a call names: `load` in `model?.load()`.
+    private static func called(_ expression: ExprSyntax) -> String? {
+        if let attempt = expression.as(TryExprSyntax.self) { return called(attempt.expression) }
+        guard let call = expression.as(FunctionCallExprSyntax.self) else { return nil }
+        return call.calledExpression.as(MemberAccessExprSyntax.self)?.declName.baseName.text
+            ?? call.calledExpression.as(DeclReferenceExprSyntax.self)?.baseName.text
+    }
+
+    private static func awaited(in node: Syntax) -> [ExprSyntax] {
+        let finder = AwaitFinder(viewMode: .sourceAccurate)
+        finder.walk(node)
+        return finder.expressions
     }
 
     private func report(_ name: String, at node: some SyntaxProtocol, when guarded: [CodeBlockItemSyntax]) {
@@ -102,15 +129,15 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
     private static func awaits(_ node: some SyntaxProtocol) -> Bool {
         let finder = AwaitFinder(viewMode: .sourceAccurate)
         finder.walk(node)
-        return finder.found
+        return !finder.expressions.isEmpty
     }
 
     /// An `await` inside a closure, such as `Task { }`, is not this task's.
     private final class AwaitFinder: SyntaxVisitor {
-        private(set) var found = false
+        private(set) var expressions: [ExprSyntax] = []
 
         override func visit(_ node: AwaitExprSyntax) -> SyntaxVisitorContinueKind {
-            found = true
+            expressions.append(node.expression)
             return .skipChildren
         }
 

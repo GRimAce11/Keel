@@ -38,6 +38,27 @@ struct LoadOnceTaskTests {
         #expect(afterGuard.map(\.property) == ["viewModel"])
     }
 
+    @Test("An unrelated await in else, or nil written first, is still found")
+    func unrelatedElse() {
+        let logging = found("""
+            if viewModel == nil {
+                viewModel = ViewModel()
+                await viewModel?.load()
+            } else {
+                await logger.record("seen")
+            }
+            """)
+        #expect(logging.map(\.property) == ["viewModel"])
+
+        let reversed = found("""
+            if nil == viewModel {
+                viewModel = ViewModel()
+                await viewModel?.load()
+            }
+            """)
+        #expect(reversed.map(\.property) == ["viewModel"])
+    }
+
     @Test("Shapes that run the load again are left alone")
     func staysQuiet() {
         // Loads on every appearance.
