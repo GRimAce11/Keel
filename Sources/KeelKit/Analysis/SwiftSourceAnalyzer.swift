@@ -55,6 +55,9 @@ public struct SwiftSourceAnalyzer: Sendable {
         let loadOnce = LoadOnceTaskVisitor(path: path, converter: converter)
         loadOnce.walk(tree)
 
+        let enumSwitches = EnumSwitchVisitor(path: path, converter: converter)
+        enumSwitches.walk(tree)
+
         var analysis = FileAnalysis(
             path: path,
             imports: visitor.imports,
@@ -67,6 +70,8 @@ public struct SwiftSourceAnalyzer: Sendable {
         analysis.isolationHazards = hazards.hazards()
         analysis.storageUses = storage.uses
         analysis.loadOnceTasks = loadOnce.tasks
+        analysis.enums = enumSwitches.enums
+        analysis.exhaustiveSwitches = enumSwitches.switches
         analysis.ignoreComments = IgnoreComment.find(in: source)
         return analysis
     }

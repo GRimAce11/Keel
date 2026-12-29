@@ -488,6 +488,10 @@ set `check` already calls wrong — a cycle, shared code depending on a feature,
 layer inversion, or any new error. Everything else is a Change and exits 0.
 Adding a feature is a change; adding a cycle is a regression.
 
+When a Swift enum gains a case, `diff` lists the switches that name all its
+other cases and have neither `default` nor the new one. It is a warning, and it
+stays quiet where another enum's cases fit the switch as well.
+
 A new **warning** is a change, not a regression, for the same reason a
 convention never gets to be an error.
 
