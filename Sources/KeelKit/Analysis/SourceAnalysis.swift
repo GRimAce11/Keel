@@ -65,6 +65,9 @@ public struct FileAnalysis: Codable, Sendable, Equatable {
     public var storageUses: [StorageUse] = []
     /// `.task` blocks that can leave a screen loading for good.
     public var loadOnceTasks: [LoadOnceTask] = []
+    /// Enum declarations and the switches with no `default`, for `diff`.
+    public var enums: [EnumCases] = []
+    public var exhaustiveSwitches: [ExhaustiveSwitch] = []
     /// `// keel:ignore` comments, kept from the scan so that a finding is
     /// judged against the source it came from.
     public var ignoreComments: [IgnoreComment] = []
@@ -104,6 +107,8 @@ public struct FileAnalysis: Codable, Sendable, Equatable {
         copy.isolationHazards = isolationHazards
         copy.storageUses = storageUses
         copy.loadOnceTasks = loadOnceTasks
+        copy.enums = enums
+        copy.exhaustiveSwitches = exhaustiveSwitches
         copy.ignoreComments = ignoreComments
         return copy
     }

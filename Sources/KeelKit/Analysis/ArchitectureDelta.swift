@@ -84,6 +84,7 @@ public struct ArchitectureDelta: Sendable, Equatable {
         entries += Self.cycleEntries(before: before, after: after)
         entries += Self.findingEntries(before: before, after: after)
         entries += Self.inventoryEntries(before: before, after: after)
+        entries += Self.switchEntries(before: before, after: after)
         self.entries = entries
     }
 
@@ -225,6 +226,22 @@ public struct ArchitectureDelta: Sendable, Equatable {
             found["\(diagnostic.rule)@\(file)"] = diagnostic
         }
         return found
+    }
+
+    // MARK: Switches
+
+    /// A warning, so a change rather than a regression: the build is what
+    /// settles it.
+    private static func switchEntries(before: ProjectModel, after: ProjectModel) -> [Entry] {
+        MissedSwitch.find(before: before.analysis, after: after.analysis).map { missed in
+            let cases = missed.missing.map { ".\($0)" }.joined(separator: ", ")
+            return Entry(
+                standing: .change,
+                headline: "Switch may miss a new case of \(missed.enumName)",
+                subject: "\(missed.enumName) gained \(cases), and this switch has neither it nor `default`.",
+                locations: ["\(missed.path):\(missed.line)"]
+            )
+        }
     }
 
     // MARK: Inventory
