@@ -25,10 +25,15 @@ class AuthManager(
     private val signedIn = MutableStateFlow(store.read(ACCESS) != null)
     val isSignedIn: StateFlow<Boolean> = signedIn.asStateFlow()
 
-    fun signIn(token: AuthToken) {
-        store.write(ACCESS, token.accessToken)
-        store.write(REFRESH, token.refreshToken)
-        signedIn.value = true
+    /** False, and signed out, when the tokens could not be stored. */
+    fun signIn(token: AuthToken): Boolean {
+        val saved = store.write(ACCESS, token.accessToken) && store.write(REFRESH, token.refreshToken)
+        if (!saved) {
+            store.delete(ACCESS)
+            store.delete(REFRESH)
+        }
+        signedIn.value = saved
+        return saved
     }
 
     override suspend fun accessToken(): String? = store.read(ACCESS)
@@ -40,7 +45,6 @@ class AuthManager(
         val refreshToken = store.read(REFRESH) ?: return@withLock false
         try {
             signIn(client.send<AuthToken>(AuthEndpoints.refresh(refreshToken)))
-            true
         } catch (error: AppError.Unauthorized) {
             false
         }

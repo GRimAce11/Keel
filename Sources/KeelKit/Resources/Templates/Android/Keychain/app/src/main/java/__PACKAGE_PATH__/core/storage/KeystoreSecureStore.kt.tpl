@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -30,14 +31,22 @@ class KeystoreSecureStore(context: Context) : SecureStore {
             // unreadable for good, so drop it.
             delete(key)
             null
+        } catch (error: ProviderException) {
+            // The Keystore itself failed, which may pass. Keep the value.
+            null
         }
     }
 
-    override fun write(key: String, value: String) {
+    override fun write(key: String, value: String): Boolean = try {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
         val bytes = cipher.iv + cipher.doFinal(value.toByteArray())
         preferences.edit().putString(key, Base64.encodeToString(bytes, Base64.NO_WRAP)).apply()
+        true
+    } catch (error: GeneralSecurityException) {
+        false
+    } catch (error: ProviderException) {
+        false
     }
 
     override fun delete(key: String) {

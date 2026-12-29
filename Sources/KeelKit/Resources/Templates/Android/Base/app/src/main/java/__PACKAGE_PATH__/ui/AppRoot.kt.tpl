@@ -73,7 +73,7 @@ fun AppRoot() {
     Surface(Modifier.fillMaxSize()) {
         NavDisplay(
             backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
+            onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
             // Gives each entry its own saved state and ViewModels, cleared when
             // the entry leaves the stack.
             entryDecorators = listOf(
@@ -105,7 +105,8 @@ fun AppRoot() {
                         viewModel = viewModel(factory = viewModelFactory {
                             initializer { ArticleDetailViewModel(key.id, repository) }
                         }),
-                        onBack = { backStack.removeLastOrNull() },
+                        // A second tap must not pop the screen underneath as well.
+                        onBack = { if (backStack.lastOrNull() == key) backStack.removeLastOrNull() },
                     )
                 }
                 // keel:end
