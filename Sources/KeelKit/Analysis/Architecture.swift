@@ -428,7 +428,8 @@ public struct Finding<Value: ArchitectureValue>: Codable, Sendable, Equatable {
             support: support,
             bases: bases,
             sourceSummary: sourceSummary,
-            evidence: evidence
+            evidence: evidence,
+            isSplit: ["coupled", "mixed"].contains(String(describing: value))
         )
     }
 }
@@ -465,6 +466,26 @@ public struct ArchitectureFinding: Sendable, Equatable {
     public let bases: [EvidenceBasis]
     public let sourceSummary: String
     public let evidence: [ArchitectureEvidence]
+    /// The value is "Coupled" or "Mixed": a label that says nothing without
+    /// what it rests on.
+    public let isSplit: Bool
+
+    /// The most facts listed under a split label before the rest are counted.
+    static let groundsLimit = 3
+
+    /// What a split label rests on, and whether Keel calls it a problem. Empty
+    /// for every other finding.
+    public var grounds: [String] {
+        guard isSplit else { return [] }
+        let facts = evidence.filter { $0.stance == .supporting }.map(\.statement)
+        var lines = Array(facts.prefix(Self.groundsLimit))
+        if facts.count > lines.count { lines.append("and \(facts.count - lines.count) more") }
+        // Said only where a rule settles it. Elsewhere the facts stand alone.
+        if value == FeatureIsolation.coupled.displayName {
+            lines.append("Not a problem by itself: `keel check` reports dependency cycles between features.")
+        }
+        return lines
+    }
 }
 
 // MARK: - Values

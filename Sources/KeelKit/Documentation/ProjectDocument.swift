@@ -228,6 +228,11 @@ public struct ProjectDocument {
             """
         section += "\n" + table(["Aspect", "Finding", "Basis"], rows)
 
+        for finding in findings where !finding.grounds.isEmpty {
+            section += "\n\n**\(finding.dimension): \(finding.value)**\n\n"
+                + finding.grounds.map { "- \(escaped($0))" }.joined(separator: "\n")
+        }
+
         let evidence = findings
             .map { finding in
                 "**\(finding.dimension) — \(finding.value)**\n\n"
