@@ -23,8 +23,9 @@ public struct MissedSwitch: Sendable, Equatable {
 
         var found: [MissedSwitch] = []
         for exhaustive in after.files.flatMap(\.exhaustiveSwitches) {
-            let named = Set(exhaustive.cases)
             for candidate in grown {
+                var named = Set(exhaustive.cases)
+                if exhaustive.namesNone == true, candidate.new.contains("none") { named.insert("none") }
                 let added = candidate.new.subtracting(candidate.old)
                 let missing = added.subtracting(named)
                 guard !missing.isEmpty,

@@ -50,4 +50,51 @@ struct CheckSinceTests {
 
         #expect(added.map(\.rule) == ["feature-dependency-cycle"])
     }
+
+    private func warning(_ location: String, _ message: String = "loads once") -> Diagnostic {
+        Diagnostic(rule: "probe", severity: .warning, message: message, location: location)
+    }
+
+    private func added(
+        before: [String: String], _ old: [Diagnostic], after: [String: String], _ new: [Diagnostic]
+    ) throws -> [String?] {
+        let base = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("keel-compare-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        let earlier = base.appendingPathComponent("before")
+        let now = base.appendingPathComponent("after")
+        for (path, source) in before { try write(source, to: path, in: earlier) }
+        for (path, source) in after { try write(source, to: path, in: now) }
+        return RevisionComparison.added(
+            since: .init(diagnostics: old, root: earlier),
+            in: .init(diagnostics: new, root: now), root: now
+        ).map(\.location)
+    }
+
+    @Test("Fixing one finding does not hide another added to the same file")
+    func differentFindingSameFile() throws {
+        let found = try added(
+            before: ["A.swift": "alpha\n"], [warning("A.swift:1", "alpha")],
+            after: ["A.swift": "beta\n"], [warning("A.swift:1", "beta")]
+        )
+        #expect(found == ["A.swift:1"])
+    }
+
+    @Test("The added one of two alike is reported, whichever side it is on")
+    func pointsAtTheNewOne() throws {
+        let found = try added(
+            before: ["A.swift": "x\nif a {\n"], [warning("A.swift:2")],
+            after: ["A.swift": "if a {\ny\nx\nif a {\n"], [warning("A.swift:1"), warning("A.swift:4")]
+        )
+        #expect(found == ["A.swift:1"])
+    }
+
+    @Test("A renamed file's findings are not new")
+    func renamed() throws {
+        let found = try added(
+            before: ["A.swift": "if a {\n"], [warning("A.swift:1")],
+            after: ["B.swift": "if a {\n"], [warning("B.swift:1")]
+        )
+        #expect(found.isEmpty)
+    }
 }

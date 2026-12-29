@@ -78,17 +78,18 @@ struct Check: ParsableCommand {
             return
         }
 
-        // `--since` takes the baseline's place: what was there at the revision
-        // is matched exactly as a baseline matches it, on rule and file.
-        // Applying both would let the file's allowance swallow new findings.
+        // `--since` takes the baseline's place, and matches finding by finding
+        // because both revisions can be read. Applying both would let the file's allowance swallow new findings.
         var outcome: CheckBaseline.Outcome?
         let diagnostics: [Diagnostic]
         if let since {
             let earlier = try findings(at: since, of: root, console: console)
-            let compared = CheckBaseline(recording: earlier).apply(to: everything)
-            diagnostics = compared.remaining
-            if !json, !github, compared.accepted > 0 {
-                console.detail("\(count(compared.accepted, "finding")) already there at \(since), not shown.")
+            diagnostics = RevisionComparison.added(
+                since: earlier, in: .init(diagnostics: everything, root: root), root: root
+            )
+            let known = everything.count - diagnostics.count
+            if !json, !github, known > 0 {
+                console.detail("\(count(known, "finding")) already there at \(since), not shown.")
             }
         } else {
             // A baseline is found, not configured. A project either has one or
@@ -129,10 +130,11 @@ struct Check: ParsableCommand {
         if failed { throw ExitCode.failure }
     }
 
-    private func findings(at revision: String, of root: URL, console: Console) throws -> [Diagnostic] {
+    private func findings(at revision: String, of root: URL, console: Console) throws -> RevisionComparison.Snapshot {
         do {
-            let model = try GitRevision.scan(revision, of: root, platform: try platformOption.resolved())
-            return ProjectChecker(model: model).check()
+            return try GitRevision.read(revision, of: root, platform: try platformOption.resolved()) { model, directory in
+                .init(diagnostics: ProjectChecker(model: model).check(), root: directory)
+            }
         } catch let failure as GitRevision.Failure {
             console.error(failure.description)
             if let remedy = failure.remedy { console.detail(remedy) }

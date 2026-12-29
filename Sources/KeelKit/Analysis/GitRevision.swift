@@ -135,19 +135,32 @@ public enum GitRevision {
         of path: URL,
         platform: Platform?
     ) throws -> ProjectModel {
+        try read(revision, of: path, platform: platform) { model, _ in model }
+    }
+
+    /// The same, for a caller that also needs the files. `body` gets the
+    /// project's directory, which is removed when it returns.
+    public static func read<T>(
+        _ revision: String,
+        of path: URL,
+        platform: Platform?,
+        _ body: (ProjectModel, URL) throws -> T
+    ) throws -> T {
         let (repository, relativePath) = try locate(path)
         let sha = try resolve(revision, in: repository)
         return try withWorktree(sha, of: repository) { worktree in
             let directory = relativePath.isEmpty
                 ? worktree
                 : worktree.appendingPathComponent(relativePath)
+            let model: ProjectModel
             do {
-                return try ProjectScanner(root: directory, platform: platform).scan()
+                model = try ProjectScanner(root: directory, platform: platform).scan()
             } catch {
                 // A revision from before the project existed is a real
                 // answer, not a crash.
                 throw Failure.noProject(revision: revision)
             }
+            return try body(model, directory)
         }
     }
 

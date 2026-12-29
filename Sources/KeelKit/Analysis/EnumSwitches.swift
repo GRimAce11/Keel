@@ -20,6 +20,9 @@ public struct ExhaustiveSwitch: Codable, Sendable, Equatable {
     /// The type names written in front of cases, as in `Kind.first`. Usually
     /// empty, since Swift lets them be left out.
     public let qualifiers: [String]
+    /// A bare `.none` was written: an optional's `nil`, or a case of that
+    /// name. Only the enum's own cases settle which.
+    public var namesNone: Bool?
 }
 
 /// Collects enum declarations, and the switches that would stop compiling if
@@ -94,6 +97,7 @@ final class EnumSwitchVisitor: SyntaxVisitor {
     private struct Read {
         var cases: [String] = []
         var qualifiers: [String] = []
+        var namesNone = false
         /// Covers anything, or is not a switch over an enum's cases.
         var ignored = false
     }
@@ -104,7 +108,10 @@ final class EnumSwitchVisitor: SyntaxVisitor {
         if !read.ignored, !read.cases.isEmpty {
             let line = converter.location(for: node.positionAfterSkippingLeadingTrivia).line
             switches.append(ExhaustiveSwitch(
-                path: path, line: line, cases: read.cases, qualifiers: read.qualifiers
+                path: path, line: line, cases: read.cases,
+                // `Self` is whichever type the switch is written in.
+                qualifiers: read.qualifiers.map { $0 == "Self" ? enclosing.last ?? $0 : $0 },
+                namesNone: read.namesNone
             ))
         }
         return .visitChildren
@@ -156,7 +163,10 @@ final class EnumSwitchVisitor: SyntaxVisitor {
             let name = unquoted(member.declName.baseName.text)
             // `.some(x)` covers every case of the wrapped enum.
             if name == "some" { read.ignored = true }
-            if name == "none", member.base == nil { return }
+            if name == "none", member.base == nil {
+                read.namesNone = true
+                return
+            }
             read.cases.append(name)
             if let base = member.base {
                 let written = TypeName.base(of: base.trimmedDescription)
