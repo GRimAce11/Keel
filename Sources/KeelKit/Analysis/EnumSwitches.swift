@@ -110,7 +110,11 @@ final class EnumSwitchVisitor: SyntaxVisitor {
             switches.append(ExhaustiveSwitch(
                 path: path, line: line, cases: read.cases,
                 // `Self` is whichever type the switch is written in.
-                qualifiers: read.qualifiers.map { $0 == "Self" ? enclosing.last ?? $0 : $0 },
+                qualifiers: read.qualifiers.map { written in
+                    // An extension of a nested type is entered as `Outer.Kind`.
+                    guard written == "Self", let type = enclosing.last?.split(separator: ".").last else { return written }
+                    return String(type)
+                },
                 namesNone: read.namesNone
             ))
         }

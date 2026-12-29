@@ -67,7 +67,7 @@ struct CheckSinceTests {
         for (path, source) in after { try write(source, to: path, in: now) }
         return RevisionComparison.added(
             since: .init(diagnostics: old, root: earlier),
-            in: .init(diagnostics: new, root: now), root: now
+            in: .init(diagnostics: new, root: now)
         ).map(\.location)
     }
 
@@ -94,6 +94,47 @@ struct CheckSinceTests {
         let found = try added(
             before: ["A.swift": "if a {\n"], [warning("A.swift:1")],
             after: ["B.swift": "if a {\n"], [warning("B.swift:1")]
+        )
+        #expect(found.isEmpty)
+    }
+
+    @Test("Locations are read from the project's folder, not the one check ran in")
+    func projectInASubfolder() throws {
+        let base = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("keel-nested-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        try write("{ objects = { P = { isa = PBXProject; }; }; rootObject = P; }\n",
+                  to: "ios/App.xcodeproj/project.pbxproj", in: base)
+        try write("struct A {}\n", to: "ios/A.swift", in: base)
+
+        let model = try ProjectScanner(root: base).scan()
+        let snapshot = RevisionComparison.Snapshot(diagnostics: [warning("A.swift:1")], of: model)
+        #expect(snapshot.lines["A.swift"]?.first == "struct A {}")
+    }
+
+    @Test("CRLF files are matched by line, so a different finding is still new")
+    func windowsLineEndings() throws {
+        let found = try added(
+            before: ["A.swift": "x\r\nalpha\r\n"], [warning("A.swift:2")],
+            after: ["A.swift": "beta\r\nx\r\n"], [warning("A.swift:1")]
+        )
+        #expect(found == ["A.swift:1"])
+    }
+
+    @Test("Names that differ by a digit are different findings")
+    func digitsInNames() throws {
+        let found = try added(
+            before: [:], [warning("App.xcodeproj", "The Dev1 scheme is not shared.")],
+            after: [:], [warning("App.xcodeproj", "The Dev2 scheme is not shared.")]
+        )
+        #expect(found == ["App.xcodeproj"])
+    }
+
+    @Test("Editing a finding's own line does not make it new")
+    func editedLine() throws {
+        let found = try added(
+            before: ["A.swift": "x\nclass A {\ny\n"], [warning("A.swift:2")],
+            after: ["A.swift": "x\nfinal class A {\ny\n"], [warning("A.swift:2")]
         )
         #expect(found.isEmpty)
     }
