@@ -296,6 +296,10 @@ principle, so nobody builds something that was never going to land.
 > **Early development.** Every command works. The API is not settled — flags and
 > output may change, and rules may be added to `keel check`.
 
+## How it is built
+
+Parts of Keel are built with help from Claude Code.
+
 ## Support
 
 If this project saves you time, you can support its upkeep.
