@@ -22,6 +22,9 @@ public struct LoadOnceTask: Codable, Sendable, Equatable {
     public let line: Int
 }
 
+/// An `else` that awaits runs when the model already exists, so a task with one
+/// is left alone.
+///
 /// Looks for that one shape and nothing wider: the assignment comes first, in
 /// a statement of its own, and the `await` after it. Assigning what was
 /// awaited — `items = await load()` — leaves `nil` behind when cancelled, and
@@ -58,8 +61,10 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
                 ?? item.as(IfExprSyntax.self)
 
             if let branch, let name = Self.nilTested(branch.conditions) {
+                if let otherwise = branch.elseBody, Self.awaits(otherwise) { continue }
                 report(name, at: branch, when: Array(branch.body.statements))
-            } else if let check = item.as(GuardStmtSyntax.self), let name = Self.nilTested(check.conditions) {
+            } else if let check = item.as(GuardStmtSyntax.self), let name = Self.nilTested(check.conditions),
+                      !Self.awaits(check.body) {
                 report(name, at: check, when: Array(statements.dropFirst(index + 1)))
             }
         }
@@ -94,9 +99,9 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
         return target == name || target == "self.\(name)"
     }
 
-    private static func awaits(_ statement: CodeBlockItemSyntax) -> Bool {
+    private static func awaits(_ node: some SyntaxProtocol) -> Bool {
         let finder = AwaitFinder(viewMode: .sourceAccurate)
-        finder.walk(statement)
+        finder.walk(node)
         return finder.found
     }
 

@@ -19,6 +19,10 @@ public struct StorageUse: Codable, Sendable, Equatable {
 /// A wrapper from a package hides these, and is not seen.
 final class StorageUseVisitor: SyntaxVisitor {
 
+    private static let keychainCalls: Set<String> = [
+        "SecItemAdd", "SecItemCopyMatching", "SecItemUpdate", "SecItemDelete",
+    ]
+
     private let path: String
     private let converter: SourceLocationConverter
     private(set) var uses: [StorageUse] = []
@@ -32,7 +36,7 @@ final class StorageUseVisitor: SyntaxVisitor {
     override func visit(_ node: DeclReferenceExprSyntax) -> SyntaxVisitorContinueKind {
         let name = node.baseName.text
         if name == "UserDefaults" { add(.userDefaults, at: node) }
-        if name.hasPrefix("SecItem") { add(.keychain, at: node) }
+        if Self.keychainCalls.contains(name) { add(.keychain, at: node) }
         return .visitChildren
     }
 
