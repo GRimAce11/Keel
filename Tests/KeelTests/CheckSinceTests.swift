@@ -138,4 +138,22 @@ struct CheckSinceTests {
         )
         #expect(found.isEmpty)
     }
+
+    @Test("The same line in another type is a new finding")
+    func sameLineOtherType() throws {
+        let found = try added(
+            before: ["A.swift": "struct A {\nif model == nil {\n}\nstruct B {\n}\n"], [warning("A.swift:2")],
+            after: ["A.swift": "struct A {\n}\nstruct B {\nif model == nil {\n}\n"], [warning("A.swift:4")]
+        )
+        #expect(found == ["A.swift:4"])
+    }
+
+    @Test("A finding partly fixed is not new because it is worded differently")
+    func partlyFixed() throws {
+        let found = try added(
+            before: ["A.swift": "struct Home {\n"], [warning("A.swift:1", "Home refers to AlphaClient")],
+            after: ["A.swift": "struct Home {\n"], [warning("A.swift:1", "Home refers to BetaClient")]
+        )
+        #expect(found.isEmpty)
+    }
 }

@@ -1,4 +1,6 @@
 import Foundation
+import SwiftParser
+import SwiftSyntax
 
 /// Which findings were not there at an earlier revision, for `check --since`.
 ///
@@ -13,6 +15,8 @@ public enum RevisionComparison {
         public let diagnostics: [Diagnostic]
         let lines: [String: [String]]
         let root: URL
+        /// For each line of a Swift file, the types it is written inside.
+        let scopes: [String: [String]]
 
         /// Locations are relative to where the project is, which in a monorepo
         /// is not the folder `check` was run in.
@@ -24,14 +28,17 @@ public enum RevisionComparison {
             self.diagnostics = diagnostics
             self.root = root
             var lines: [String: [String]] = [:]
+            var scopes: [String: [String]] = [:]
             for file in Set(diagnostics.map(CheckBaseline.file(of:))) {
                 let url = root.appendingPathComponent(file)
                 guard let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
                 // By scalar: `\r\n` is one `Character`, which "\n" does not split.
                 lines[file] = text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false)
                     .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+                if file.hasSuffix(".swift") { scopes[file] = TypeScopes.byLine(text) }
             }
             self.lines = lines
+            self.scopes = scopes
         }
     }
 
@@ -45,6 +52,8 @@ public enum RevisionComparison {
         let chain: [String]?
         let line: Int?
         let text: String?
+        /// Tells apart two lines that read alike in different types.
+        let scope: String?
 
         init(_ diagnostic: Diagnostic, in snapshot: Snapshot) {
             rule = diagnostic.rule
@@ -57,10 +66,12 @@ public enum RevisionComparison {
             line = number
             let source = snapshot.lines[file] ?? []
             text = number.flatMap { source.indices.contains($0 - 1) ? source[$0 - 1] : nil }
+            let within = snapshot.scopes[file] ?? []
+            scope = number.flatMap { within.indices.contains($0 - 1) ? within[$0 - 1] : nil }
         }
 
         func says(sameAs other: Finding) -> Bool {
-            rule == other.rule && message == other.message && text == other.text
+            rule == other.rule && message == other.message && text == other.text && scope == other.scope
         }
     }
 
@@ -90,6 +101,14 @@ public enum RevisionComparison {
             else { return false }
             return moved[before.file]?[line] == target
         }
+        // An unchanged line with the same rule, worded differently because part
+        // of what it named is gone.
+        pair { before, after in
+            guard before.rule == after.rule, before.file == after.file, before.chain == nil, after.chain == nil,
+                  let line = before.line, let target = after.line
+            else { return false }
+            return moved[before.file]?[line] == target
+        }
         // Code that was moved within its file, or a finding about no line.
         pair { $0.file == $1.file && $0.says(sameAs: $1) }
         // A renamed file: the old one is gone.
@@ -100,7 +119,7 @@ public enum RevisionComparison {
         // A line that was edited where it stands.
         pair { before, after in
             guard before.rule == after.rule, before.file == after.file, before.message == after.message,
-                  let line = before.line, let target = after.line,
+                  before.scope == after.scope, let line = before.line, let target = after.line,
                   let map = moved[before.file], map[line] == nil
             else { return false }
             let above = map.keys.filter { $0 < line }.max().flatMap { map[$0] } ?? 0
@@ -128,5 +147,45 @@ public enum RevisionComparison {
         let kept = old.indices.filter { !removed.contains($0) }
         let landed = new.indices.filter { !inserted.contains($0) }
         return Dictionary(uniqueKeysWithValues: zip(kept, landed).map { ($0 + 1, $1 + 1) })
+    }
+}
+
+/// The names of the types around each line.
+private final class TypeScopes: SyntaxAnyVisitor {
+
+    private var found: [(name: String, start: Int, end: Int)] = []
+    private var converter: SourceLocationConverter!
+
+    static func byLine(_ source: String) -> [String] {
+        let tree = Parser.parse(source: source)
+        let visitor = TypeScopes(viewMode: .sourceAccurate)
+        let converter = SourceLocationConverter(fileName: "", tree: tree)
+        visitor.converter = converter
+        visitor.walk(tree)
+
+        var lines = Array(repeating: "", count: converter.location(for: tree.endPosition).line)
+        // Outermost first, as they were visited.
+        for type in visitor.found {
+            for line in type.start...type.end where lines.indices.contains(line - 1) {
+                lines[line - 1] += type.name + "."
+            }
+        }
+        return lines
+    }
+
+    override func visitAny(_ node: Syntax) -> SyntaxVisitorContinueKind {
+        let name = node.as(StructDeclSyntax.self)?.name.text
+            ?? node.as(ClassDeclSyntax.self)?.name.text
+            ?? node.as(ActorDeclSyntax.self)?.name.text
+            ?? node.as(EnumDeclSyntax.self)?.name.text
+            ?? node.as(ExtensionDeclSyntax.self)?.extendedType.trimmedDescription
+        if let name {
+            found.append((
+                name,
+                converter.location(for: node.positionAfterSkippingLeadingTrivia).line,
+                converter.location(for: node.endPositionBeforeTrailingTrivia).line
+            ))
+        }
+        return .visitChildren
     }
 }

@@ -439,6 +439,27 @@ struct ProjectCheckerTests {
         })
     }
 
+    @Test("A @Module may know concrete types and features: it wires them")
+    func modulesAreExempt() throws {
+        let found = try diagnostics { root in
+            try write(
+                """
+                import Foundation
+
+                @Module
+                struct ArticleBindings {
+                    let repository: ArticleRepository
+                }
+                """,
+                to: "Probe/Core/ArticleBindings.swift",
+                in: root
+            )
+        }
+
+        #expect(!found.contains { $0.message.contains("ArticleBindings") })
+        #expect(!found.contains { $0.rule == "shared-code-depends-on-feature" })
+    }
+
     @Test("Shared code depending on a feature is reported, with a path")
     func sharedCodeDependingOnAFeature() throws {
         let found = try diagnostics { root in

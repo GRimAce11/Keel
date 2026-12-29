@@ -22,9 +22,10 @@ public struct LoadOnceTask: Codable, Sendable, Equatable {
     public let line: Int
 }
 
-/// An `else` runs when the model already exists. One that awaits something on
-/// the model, or calls what the first load awaits, is taken to load again and
-/// left alone. Any other `await`, such as logging, is not.
+/// An `else` runs when the model already exists. It is taken to load again, and
+/// left alone, when it awaits (or starts with `async let`) a call on the model,
+/// a helper of the view's own, or the very call the first load makes. A call on
+/// anything else, such as logging, is not.
 ///
 /// Looks for that one shape and nothing wider: the assignment comes first, in
 /// a statement of its own, and the `await` after it. Assigning what was
@@ -61,7 +62,15 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
             let branch = item.as(ExpressionStmtSyntax.self)?.expression.as(IfExprSyntax.self)
                 ?? item.as(IfExprSyntax.self)
 
-            if let branch, let name = Self.nilTested(branch.conditions) {
+            if let branch, branch.elseBody == nil,
+               let name = Self.nilTested(branch.conditions, with: "!="),
+               branch.body.statements.last?.item.is(ReturnStmtSyntax.self) == true {
+                // `if model != nil { return }` is the same guard, spelled out.
+                let rest = Array(statements.dropFirst(index + 1))
+                if !Self.reloads(name, in: Syntax(branch.body), like: rest) {
+                    report(name, at: branch, when: rest)
+                }
+            } else if let branch, let name = Self.nilTested(branch.conditions) {
                 if let otherwise = branch.elseBody,
                    Self.reloads(name, in: Syntax(otherwise), like: Array(branch.body.statements)) { continue }
                 report(name, at: branch, when: Array(branch.body.statements))
@@ -75,11 +84,13 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
     }
 
     /// `x` in a condition written `x == nil`, `self.x == nil` or `nil == x`.
-    private static func nilTested(_ conditions: ConditionElementListSyntax) -> String? {
+    private static func nilTested(
+        _ conditions: ConditionElementListSyntax, with comparison: String = "=="
+    ) -> String? {
         for element in conditions {
             let words = element.condition.trimmedDescription
                 .split(whereSeparator: \.isWhitespace).map(String.init)
-            guard words.count == 3, words[1] == "==", words[0] == "nil" || words[2] == "nil" else { continue }
+            guard words.count == 3, words[1] == comparison, words[0] == "nil" || words[2] == "nil" else { continue }
             let tested = words[0] == "nil" ? words[2] : words[0]
             let name = tested.hasPrefix("self.") ? String(tested.dropFirst(5)) : tested
             if !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) { return name }
@@ -89,18 +100,20 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
 
     private static func reloads(_ name: String, in otherwise: Syntax, like first: [CodeBlockItemSyntax]) -> Bool {
         let loaded = Set(first.flatMap { awaited(in: Syntax($0)) }.compactMap(called))
-        return awaited(in: otherwise).contains { expression in
-            expression.tokens(viewMode: .sourceAccurate).contains { $0.text == name }
-                || called(expression).map(loaded.contains) == true
+        return awaited(in: otherwise).compactMap(called).contains { call in
+            // No receiver is a method of the view's own.
+            !call.contains(".") || call.hasPrefix("\(name).") || loaded.contains(call)
         }
     }
 
-    /// The name of the function a call names: `load` in `model?.load()`.
+    /// What a call calls, without `self` or optional marks: `model.load` in
+    /// `try self.model?.load()`.
     private static func called(_ expression: ExprSyntax) -> String? {
         if let attempt = expression.as(TryExprSyntax.self) { return called(attempt.expression) }
         guard let call = expression.as(FunctionCallExprSyntax.self) else { return nil }
-        return call.calledExpression.as(MemberAccessExprSyntax.self)?.declName.baseName.text
-            ?? call.calledExpression.as(DeclReferenceExprSyntax.self)?.baseName.text
+        let written = call.calledExpression.trimmedDescription
+            .filter { !$0.isWhitespace && $0 != "?" && $0 != "!" }
+        return written.hasPrefix("self.") ? String(written.dropFirst(5)) : written
     }
 
     private static func awaited(in node: Syntax) -> [ExprSyntax] {
@@ -139,6 +152,13 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
         override func visit(_ node: AwaitExprSyntax) -> SyntaxVisitorContinueKind {
             expressions.append(node.expression)
             return .skipChildren
+        }
+
+        /// `async let` starts the work; the `await` after it names only the result.
+        override func visit(_ node: VariableDeclSyntax) -> SyntaxVisitorContinueKind {
+            guard node.modifiers.contains(where: { $0.name.text == "async" }) else { return .visitChildren }
+            expressions.append(contentsOf: node.bindings.compactMap { $0.initializer?.value })
+            return .visitChildren
         }
 
         override func visit(_ node: ClosureExprSyntax) -> SyntaxVisitorContinueKind {

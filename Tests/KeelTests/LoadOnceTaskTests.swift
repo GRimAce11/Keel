@@ -59,6 +59,44 @@ struct LoadOnceTaskTests {
         #expect(reversed.map(\.property) == ["viewModel"])
     }
 
+    @Test("A helper or async let in else loads again; a call on something else does not")
+    func elseForms() {
+        func shape(_ otherwise: String) -> [LoadOnceTask] {
+            found("""
+                if model == nil {
+                    model = Model()
+                    await model?.load()
+                } else {
+                    \(otherwise)
+                }
+                """)
+        }
+        #expect(shape("await refresh()").isEmpty)
+        #expect(shape("async let again = model?.load()\n_ = await again").isEmpty)
+        #expect(shape("await analytics.load()").count == 1)
+        #expect(shape("await Analytics.log(screen: model?.id)").count == 1)
+    }
+
+    @Test("Returning early when the model exists is the same shape")
+    func earlyReturn() {
+        let found = found("""
+            if viewModel != nil { return }
+            viewModel = ViewModel()
+            await viewModel?.load()
+            """)
+        #expect(found.map(\.property) == ["viewModel"])
+
+        let reloads = self.found("""
+            if viewModel != nil {
+                await viewModel?.load()
+                return
+            }
+            viewModel = ViewModel()
+            await viewModel?.load()
+            """)
+        #expect(reloads.isEmpty)
+    }
+
     @Test("Shapes that run the load again are left alone")
     func staysQuiet() {
         // Loads on every appearance.

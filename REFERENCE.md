@@ -489,8 +489,8 @@ keel check --since main
 It reads `main` in a temporary worktree and matches findings one by one, so the
 baseline file is not used. A finding is followed through the lines added and
 removed around it, an edit to its own line, a move within its file, and a rename
-of the file. An identical finding removed in one place and added in another can
-read as the same one moved.
+of the file. An identical finding removed in one place and added in another
+inside a type of the same name can read as the same one moved.
 
 ### What a branch made worse
 
