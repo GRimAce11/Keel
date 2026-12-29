@@ -250,7 +250,9 @@ public struct ProjectChecker {
         let offending = typeGraph.references.filter { reference in
             guard abstracted.contains(reference.toID), reference.kind.isStructural else { return false }
             // The composition root knowing its concrete types is its job.
-            guard reference.from != model.architecture.compositionRoot else { return false }
+            guard reference.from != model.architecture.compositionRoot,
+                  !composingFiles.contains(reference.file)
+            else { return false }
             // A repository's own protocol conformance is the boundary, not a
             // breach of it.
             return !declaredProtocols.contains(reference.from)
@@ -270,18 +272,30 @@ public struct ProjectChecker {
         }
     }
 
+    /// Files holding a Hilt or Dagger `@Module`. A module is part of the
+    /// composition root, and there are usually several.
+    private var composingFiles: Set<String> {
+        Set(analysis.declaredTypes.filter { $0.hasAttribute("Module") }.map(\.path))
+    }
+
     /// Shared code depending on a feature, from the unified dependency graph.
     private func sharedCodeDependingOnFeatures() -> [Diagnostic] {
         dependencies.violations
             .filter { $0.rule == .sharedCodeDependsOnFeature }
-            .map { violation in
-                Diagnostic(
+            .compactMap { violation in
+                // Wiring a feature up is not shared code leaning on it.
+                let composing = composingFiles
+                let evidence = violation.evidence.filter { found in
+                    !composing.contains { found.location.hasPrefix($0 + ":") }
+                }
+                guard !evidence.isEmpty else { return nil }
+                return Diagnostic(
                     rule: "shared-code-depends-on-feature",
                     severity: .warning,
                     message: "\(violation.from) depends on the \(violation.to) feature.",
-                    location: violation.evidence.first?.location,
+                    location: evidence.first?.location,
                     detail: CheckRules.rule("shared-code-depends-on-feature")?.explanation,
-                    evidence: violation.evidence.map {
+                    evidence: evidence.map {
                         .init(location: $0.location, statement: $0.describedInFull)
                     },
                     path: [violation.from, violation.to]

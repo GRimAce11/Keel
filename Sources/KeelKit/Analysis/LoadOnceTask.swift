@@ -62,7 +62,15 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
             let branch = item.as(ExpressionStmtSyntax.self)?.expression.as(IfExprSyntax.self)
                 ?? item.as(IfExprSyntax.self)
 
-            if let branch, let name = Self.nilTested(branch.conditions) {
+            if let branch, branch.elseBody == nil,
+               let name = Self.nilTested(branch.conditions, with: "!="),
+               branch.body.statements.last?.item.is(ReturnStmtSyntax.self) == true {
+                // `if model != nil { return }` is the same guard, spelled out.
+                let rest = Array(statements.dropFirst(index + 1))
+                if !Self.reloads(name, in: Syntax(branch.body), like: rest) {
+                    report(name, at: branch, when: rest)
+                }
+            } else if let branch, let name = Self.nilTested(branch.conditions) {
                 if let otherwise = branch.elseBody,
                    Self.reloads(name, in: Syntax(otherwise), like: Array(branch.body.statements)) { continue }
                 report(name, at: branch, when: Array(branch.body.statements))
@@ -76,11 +84,13 @@ final class LoadOnceTaskVisitor: SyntaxVisitor {
     }
 
     /// `x` in a condition written `x == nil`, `self.x == nil` or `nil == x`.
-    private static func nilTested(_ conditions: ConditionElementListSyntax) -> String? {
+    private static func nilTested(
+        _ conditions: ConditionElementListSyntax, with comparison: String = "=="
+    ) -> String? {
         for element in conditions {
             let words = element.condition.trimmedDescription
                 .split(whereSeparator: \.isWhitespace).map(String.init)
-            guard words.count == 3, words[1] == "==", words[0] == "nil" || words[2] == "nil" else { continue }
+            guard words.count == 3, words[1] == comparison, words[0] == "nil" || words[2] == "nil" else { continue }
             let tested = words[0] == "nil" ? words[2] : words[0]
             let name = tested.hasPrefix("self.") ? String(tested.dropFirst(5)) : tested
             if !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) { return name }

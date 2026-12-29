@@ -77,6 +77,26 @@ struct LoadOnceTaskTests {
         #expect(shape("await Analytics.log(screen: model?.id)").count == 1)
     }
 
+    @Test("Returning early when the model exists is the same shape")
+    func earlyReturn() {
+        let found = found("""
+            if viewModel != nil { return }
+            viewModel = ViewModel()
+            await viewModel?.load()
+            """)
+        #expect(found.map(\.property) == ["viewModel"])
+
+        let reloads = self.found("""
+            if viewModel != nil {
+                await viewModel?.load()
+                return
+            }
+            viewModel = ViewModel()
+            await viewModel?.load()
+            """)
+        #expect(reloads.isEmpty)
+    }
+
     @Test("Shapes that run the load again are left alone")
     func staysQuiet() {
         // Loads on every appearance.
