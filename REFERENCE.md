@@ -471,6 +471,16 @@ Keel's own generated projects pass every rule, and a test asserts it — shippin
 generator whose output fails its own checker would make the checker impossible to
 take seriously.
 
+To see only the findings your branch added, without recording a baseline:
+
+```bash
+keel check --since main
+```
+
+It reads `main` in a temporary worktree and matches what was there the way a
+baseline does, on rule and file, so the baseline file is not used. A renamed
+file's findings count as new.
+
 ### What a branch made worse
 
 ```bash
