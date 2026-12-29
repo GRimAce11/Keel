@@ -62,6 +62,15 @@ struct MissedSwitchTests {
         #expect(found.map(\.missing) == [["second"]])
     }
 
+    @Test("Self in an extension of a nested type is that type")
+    func selfInNestedExtension() {
+        let before = "struct Outer { enum Kind { case first, second } }\n"
+            + "extension Outer.Kind { func f() { switch self { case Self.first: break\ncase Self.second: break } } }"
+        let after = before.replacingOccurrences(of: "case first, second", with: "case first, second, third")
+        let found = MissedSwitch.find(before: analysis(before), after: analysis(after))
+        #expect(found.map(\.missing) == [["third"]])
+    }
+
     @Test("@unknown default, .some and literal cases are left alone")
     func leftAlone() {
         let forms = [

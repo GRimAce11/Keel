@@ -85,7 +85,7 @@ struct Check: ParsableCommand {
         if let since {
             let earlier = try findings(at: since, of: root, console: console)
             diagnostics = RevisionComparison.added(
-                since: earlier, in: .init(diagnostics: everything, root: root), root: root
+                since: earlier, in: .init(diagnostics: everything, of: model)
             )
             let known = everything.count - diagnostics.count
             if !json, !github, known > 0 {
@@ -132,8 +132,8 @@ struct Check: ParsableCommand {
 
     private func findings(at revision: String, of root: URL, console: Console) throws -> RevisionComparison.Snapshot {
         do {
-            return try GitRevision.read(revision, of: root, platform: try platformOption.resolved()) { model, directory in
-                .init(diagnostics: ProjectChecker(model: model).check(), root: directory)
+            return try GitRevision.read(revision, of: root, platform: try platformOption.resolved()) { model, _ in
+                .init(diagnostics: ProjectChecker(model: model).check(), of: model)
             }
         } catch let failure as GitRevision.Failure {
             console.error(failure.description)

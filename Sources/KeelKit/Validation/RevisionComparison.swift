@@ -12,15 +12,24 @@ public enum RevisionComparison {
     public struct Snapshot: Sendable, Equatable {
         public let diagnostics: [Diagnostic]
         let lines: [String: [String]]
+        let root: URL
 
-        public init(diagnostics: [Diagnostic], root: URL) {
+        /// Locations are relative to where the project is, which in a monorepo
+        /// is not the folder `check` was run in.
+        public init(diagnostics: [Diagnostic], of model: ProjectModel) {
+            self.init(diagnostics: diagnostics, root: URL(fileURLWithPath: model.rootPath))
+        }
+
+        init(diagnostics: [Diagnostic], root: URL) {
             self.diagnostics = diagnostics
+            self.root = root
             var lines: [String: [String]] = [:]
             for file in Set(diagnostics.map(CheckBaseline.file(of:))) {
                 let url = root.appendingPathComponent(file)
                 guard let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
-                lines[file] = text.split(separator: "\n", omittingEmptySubsequences: false)
-                    .map { $0.trimmingCharacters(in: .whitespaces) }
+                // By scalar: `\r\n` is one `Character`, which "\n" does not split.
+                lines[file] = text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false)
+                    .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
             }
             self.lines = lines
         }
@@ -29,15 +38,21 @@ public enum RevisionComparison {
     private struct Finding {
         let rule: String
         let file: String
-        /// Without digits, so a count that moved does not make it new.
+        /// Without counts, so one that moved does not make it new. Digits in a
+        /// name, as in `Dev2`, stay.
         let message: String
+        /// The chain, for a finding about how one thing reaches another.
+        let chain: [String]?
         let line: Int?
         let text: String?
 
         init(_ diagnostic: Diagnostic, in snapshot: Snapshot) {
             rule = diagnostic.rule
             file = CheckBaseline.file(of: diagnostic)
-            message = diagnostic.message.filter { !$0.isNumber }
+            message = diagnostic.message.replacingOccurrences(
+                of: #"\b[0-9]+\b"#, with: "", options: .regularExpression
+            )
+            chain = diagnostic.path
             let number = diagnostic.location.flatMap { $0.split(separator: ":").last }.flatMap { Int($0) }
             line = number
             let source = snapshot.lines[file] ?? []
@@ -49,9 +64,8 @@ public enum RevisionComparison {
         }
     }
 
-    /// The findings in `now` that match none in `earlier`. `root` is the
-    /// project as it is now.
-    public static func added(since earlier: Snapshot, in now: Snapshot, root: URL) -> [Diagnostic] {
+    /// The findings in `now` that match none in `earlier`.
+    public static func added(since earlier: Snapshot, in now: Snapshot) -> [Diagnostic] {
         let old = earlier.diagnostics.map { Finding($0, in: earlier) }
         let new = now.diagnostics.map { Finding($0, in: now) }
         var unused = Set(old.indices)
@@ -81,7 +95,21 @@ public enum RevisionComparison {
         // A renamed file: the old one is gone.
         pair { before, after in
             before.says(sameAs: after)
-                && !FileManager.default.fileExists(atPath: root.appendingPathComponent(before.file).path)
+                && !FileManager.default.fileExists(atPath: now.root.appendingPathComponent(before.file).path)
+        }
+        // A line that was edited where it stands.
+        pair { before, after in
+            guard before.rule == after.rule, before.file == after.file, before.message == after.message,
+                  let line = before.line, let target = after.line,
+                  let map = moved[before.file], map[line] == nil
+            else { return false }
+            let above = map.keys.filter { $0 < line }.max().flatMap { map[$0] } ?? 0
+            let below = map.keys.filter { $0 > line }.min().flatMap { map[$0] } ?? .max
+            return above < target && target < below
+        }
+        // A chain is the same chain wherever its first evidence now is.
+        pair { before, after in
+            before.chain != nil && before.chain == after.chain && before.rule == after.rule
         }
 
         return now.diagnostics.indices.filter { !matched.contains($0) }.map { now.diagnostics[$0] }
