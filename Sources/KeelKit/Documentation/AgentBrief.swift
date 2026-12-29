@@ -87,11 +87,12 @@ public struct AgentBrief {
 
         let labelWidth = findings.map(\.dimension.count).max() ?? 0
         let valueWidth = findings.map(\.value.count).max() ?? 0
-        let rows = findings.map { finding -> String in
+        let rows = findings.flatMap { finding -> [String] in
             let label = finding.dimension.padding(toLength: labelWidth, withPad: " ", startingAt: 0)
-            guard finding.support != .undetermined else { return "  \(label)  \(finding.value)" }
+            guard finding.support != .undetermined else { return ["  \(label)  \(finding.value)"] }
             let value = finding.value.padding(toLength: valueWidth, withPad: " ", startingAt: 0)
-            return "  \(label)  \(value)  \(finding.sourceSummary)"
+            return ["  \(label)  \(value)  \(finding.sourceSummary)"]
+                + finding.grounds.map { "      \($0)" }
         }
         return (["ARCHITECTURE"] + rows).joined(separator: "\n")
     }
