@@ -28,6 +28,25 @@ public struct StudioMap {
         contents.hasPrefix("<!doctype html>\n\(marker)")
     }
 
+    // MARK: - Opening
+
+    /// Hands the page to whatever opens HTML files here. False when nothing did.
+    public static func openInBrowser(_ file: URL) -> Bool {
+        #if os(macOS)
+        return Shell.run("open", [file.path]).succeeded
+        #else
+        // Not waited for: xdg-open can stay running as long as the browser
+        // it starts does, so only whether it exists can be answered.
+        guard Shell.isAvailable("xdg-open") else { return false }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["xdg-open", file.path]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        return (try? process.run()) != nil
+        #endif
+    }
+
     // MARK: - Data
 
     struct Page: Encodable {

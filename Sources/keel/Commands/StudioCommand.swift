@@ -28,6 +28,13 @@ struct Studio: ParsableCommand {
     @Flag(name: .shortAndLong, help: "Overwrite a file Keel did not write.")
     var force = false
 
+    @Flag(
+        name: .customLong("open"),
+        inversion: .prefixedNo,
+        help: "Open the page in your browser. The default when run in a terminal."
+    )
+    var openPage: Bool?
+
     func validate() throws {
         if path != nil && pathOption != nil {
             throw ValidationError("Give the project directory once.")
@@ -69,7 +76,16 @@ struct Studio: ParsableCommand {
         }
 
         console.success("Wrote \(output)")
-        console.detail("\(size.types) types, \(size.links) links. Open it in a browser.")
+        console.detail("\(size.types) types, \(size.links) links.")
         console.detail("It names your types and files: share it only where you would share the source.")
+
+        // Unasked, a browser only starts for someone at a terminal: not in a
+        // script, CI or an agent's shell.
+        if !(openPage ?? InteractivePrompt.isAvailable) {
+            console.detail("Pass --open to open it in your browser.")
+        } else if !StudioMap.openInBrowser(destination) {
+            // The page is written either way, so this is not a failed command.
+            console.warn("Could not open it. Open \(destination.path) in a browser.")
+        }
     }
 }

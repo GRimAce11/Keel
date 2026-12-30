@@ -52,10 +52,37 @@ struct StudioCommandTests {
         try "mine".write(to: output, atomically: true, encoding: .utf8)
         let arguments = ["studio", "--path", root.path, "--output", output.path]
 
-        #expect(try !CLIRunner.run(arguments).succeeded)
+        #expect(try !CLIRunner.run(arguments, input: "").succeeded)
         #expect(try String(contentsOf: output, encoding: .utf8) == "mine")
 
-        #expect(try CLIRunner.run(arguments + ["--force"]).succeeded)
-        #expect(try CLIRunner.run(arguments).succeeded)
+        #expect(try CLIRunner.run(arguments + ["--force"], input: "").succeeded)
+        #expect(try CLIRunner.run(arguments, input: "").succeeded)
+    }
+
+    @Test("--open hands the page to the system's opener; without a terminal nothing else does")
+    func opensOnRequest() throws {
+        let root = try project(source)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        // A stand-in first on the path, so no browser starts.
+        let bin = root.appendingPathComponent("bin")
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        let opened = root.appendingPathComponent("opened.txt")
+        let opener = bin.appendingPathComponent("open")
+        try "#!/bin/sh\necho \"$1\" > '\(opened.path)'\n"
+            .write(to: opener, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: opener.path)
+        let path = bin.path + ":" + (ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin")
+
+        let output = root.appendingPathComponent("map.html")
+        let arguments = ["studio", "--path", root.path, "--output", output.path]
+
+        #expect(try CLIRunner.run(arguments, environment: ["PATH": path], input: "").succeeded)
+        #expect(try CLIRunner.run(arguments + ["--no-open"], environment: ["PATH": path], input: "").succeeded)
+        #expect(!FileManager.default.fileExists(atPath: opened.path))
+
+        #expect(try CLIRunner.run(arguments + ["--open"], environment: ["PATH": path], input: "").succeeded)
+        let argument = try String(contentsOf: opened, encoding: .utf8)
+        #expect(argument.hasSuffix("map.html\n"))
     }
 }
