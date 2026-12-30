@@ -58,6 +58,8 @@ let package = Package(
                 // .tpl suffix, which also stops SwiftPM mistaking a template
                 // for a compilable source file.
                 .copy("Resources/Templates"),
+                // The page `keel studio` fills in.
+                .copy("Resources/Studio"),
             ]
         ),
         .testTarget(

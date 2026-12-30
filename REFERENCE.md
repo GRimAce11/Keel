@@ -356,6 +356,24 @@ answer. A type the agent has just written is found on the next call.
 Every tool is read-only and marked so, none of them runs an agent, and nothing
 but protocol messages reaches standard output.
 
+### The map: `keel studio`
+
+```bash
+keel studio                                   # writes keel-map.html here
+keel studio --path ~/Code/SomeApp -o map.html
+```
+
+One HTML file showing the project's types, coloured by module and sized by how
+connected they are. Click a type for what it depends on, what uses it and how far
+a change could reach. **Start here** lists the composition root and the most used
+types; **Layers**, **Focus**, search and **Save image** are in the page.
+
+It opens with no server and no network. **It contains your type names and file
+paths, so share it only where you would share the source.**
+
+The reach it counts follows references by name through any number of steps. It
+does not follow protocols and draws no `check` findings; `keel impact` does both.
+
 ---
 
 ## Validating
@@ -969,4 +987,5 @@ Homebrew's own policy recommends until then.
 | ✅ | AI interprets relationships | done |
 | ✅ | Interactive architecture explorer | done |
 | ✅ | Performance and hardening | done |
+| ✅ | `keel studio`: the map as one HTML file | done |
 
