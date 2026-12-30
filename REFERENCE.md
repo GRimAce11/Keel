@@ -359,7 +359,8 @@ but protocol messages reaches standard output.
 ### The map: `keel studio`
 
 ```bash
-keel studio                                   # writes keel-map.html here
+keel studio                                   # writes keel-map.html here and opens it
+keel studio --no-open                         # only writes it
 keel studio --path ~/Code/SomeApp -o map.html
 ```
 
