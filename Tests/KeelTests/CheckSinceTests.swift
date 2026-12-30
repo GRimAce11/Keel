@@ -148,6 +148,30 @@ struct CheckSinceTests {
         #expect(found == ["A.swift:4"])
     }
 
+    @Test("The same lines in another property of a type are a new finding")
+    func sameLineOtherMember() throws {
+        // Long enough that the diff keeps the block and moves the lines around it.
+        let block = "if model == nil {\nmake()\nload()\n}\n"
+        let found = try added(
+            before: ["A.swift": "struct V {\nvar first: Int {\n\(block)}\nvar second: Int {\n}\n}\n"],
+            [warning("A.swift:3")],
+            after: ["A.swift": "struct V {\nvar first: Int {\n}\nvar second: Int {\n\(block)}\n}\n"],
+            [warning("A.swift:5")]
+        )
+        #expect(found == ["A.swift:5"])
+    }
+
+    @Test("Renaming the function a finding is in does not make it new")
+    func renamedMember() throws {
+        let found = try added(
+            before: ["A.swift": "struct V {\nfunc load() {\nif model == nil {\n}\n}\n}\n"],
+            [warning("A.swift:3")],
+            after: ["A.swift": "struct V {\nfunc reload() {\nif model == nil {\n}\n}\n}\n"],
+            [warning("A.swift:3")]
+        )
+        #expect(found.isEmpty)
+    }
+
     @Test("A finding partly fixed is not new because it is worded differently")
     func partlyFixed() throws {
         let found = try added(

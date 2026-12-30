@@ -15,7 +15,7 @@ public enum RevisionComparison {
         public let diagnostics: [Diagnostic]
         let lines: [String: [String]]
         let root: URL
-        /// For each line of a Swift file, the types it is written inside.
+        /// For each line of a Swift file, the types and members it is written inside.
         let scopes: [String: [String]]
 
         /// Locations are relative to where the project is, which in a monorepo
@@ -35,7 +35,7 @@ public enum RevisionComparison {
                 // By scalar: `\r\n` is one `Character`, which "\n" does not split.
                 lines[file] = text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false)
                     .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-                if file.hasSuffix(".swift") { scopes[file] = TypeScopes.byLine(text) }
+                if file.hasSuffix(".swift") { scopes[file] = DeclarationScopes.byLine(text) }
             }
             self.lines = lines
             self.scopes = scopes
@@ -52,7 +52,7 @@ public enum RevisionComparison {
         let chain: [String]?
         let line: Int?
         let text: String?
-        /// Tells apart two lines that read alike in different types.
+        /// Tells apart two lines that read alike in different types or members.
         let scope: String?
 
         init(_ diagnostic: Diagnostic, in snapshot: Snapshot) {
@@ -94,6 +94,13 @@ public enum RevisionComparison {
             }
         }
 
+        // A diff can keep a moved block and move the lines around it, so a line
+        // it followed may now be somewhere else. If where it was is still in
+        // the file, this is other code; if not, that was renamed.
+        func stayed(_ before: Finding, _ after: Finding) -> Bool {
+            before.scope == after.scope || !(now.scopes[after.file]?.contains(before.scope ?? "") ?? false)
+        }
+
         // The same line, followed through the edits around it.
         var moved: [String: [Int: Int]] = [:]
         for (file, source) in now.lines {
@@ -101,7 +108,8 @@ public enum RevisionComparison {
         }
         pair { before, after in
             guard before.rule == after.rule, before.file == after.file,
-                  before.message == after.message, let line = before.line, let target = after.line
+                  before.message == after.message, let line = before.line, let target = after.line,
+                  stayed(before, after)
             else { return false }
             return moved[before.file]?[line] == target
         }
@@ -109,7 +117,8 @@ public enum RevisionComparison {
         // of what it named is gone. Anything newly named makes it a new finding.
         pair { before, after in
             guard before.rule == after.rule, before.file == after.file, before.chain == nil, after.chain == nil,
-                  let line = before.line, let target = after.line, after.words.isSubset(of: before.words)
+                  let line = before.line, let target = after.line, after.words.isSubset(of: before.words),
+                  stayed(before, after)
             else { return false }
             return moved[before.file]?[line] == target
         }
@@ -154,24 +163,24 @@ public enum RevisionComparison {
     }
 }
 
-/// The names of the types around each line.
-private final class TypeScopes: SyntaxAnyVisitor {
+/// The names of the types and members around each line. Locals are left out.
+private final class DeclarationScopes: SyntaxAnyVisitor {
 
     private var found: [(name: String, start: Int, end: Int)] = []
     private var converter: SourceLocationConverter!
 
     static func byLine(_ source: String) -> [String] {
         let tree = Parser.parse(source: source)
-        let visitor = TypeScopes(viewMode: .sourceAccurate)
+        let visitor = DeclarationScopes(viewMode: .sourceAccurate)
         let converter = SourceLocationConverter(fileName: "", tree: tree)
         visitor.converter = converter
         visitor.walk(tree)
 
         var lines = Array(repeating: "", count: converter.location(for: tree.endPosition).line)
         // Outermost first, as they were visited.
-        for type in visitor.found {
-            for line in type.start...type.end where lines.indices.contains(line - 1) {
-                lines[line - 1] += type.name + "."
+        for declaration in visitor.found {
+            for line in declaration.start...declaration.end where lines.indices.contains(line - 1) {
+                lines[line - 1] += declaration.name + "."
             }
         }
         return lines
@@ -183,6 +192,7 @@ private final class TypeScopes: SyntaxAnyVisitor {
             ?? node.as(ActorDeclSyntax.self)?.name.text
             ?? node.as(EnumDeclSyntax.self)?.name.text
             ?? node.as(ExtensionDeclSyntax.self)?.extendedType.trimmedDescription
+            ?? memberName(node)
         if let name {
             found.append((
                 name,
@@ -191,5 +201,17 @@ private final class TypeScopes: SyntaxAnyVisitor {
             ))
         }
         return .visitChildren
+    }
+
+    /// The name of a property or function of a type or of the file.
+    private func memberName(_ node: Syntax) -> String? {
+        let isMember = node.parent?.is(MemberBlockItemSyntax.self) == true
+            || node.parent?.parent?.parent?.is(SourceFileSyntax.self) == true
+        guard isMember else { return nil }
+        if node.is(InitializerDeclSyntax.self) { return "init" }
+        if node.is(DeinitializerDeclSyntax.self) { return "deinit" }
+        if node.is(SubscriptDeclSyntax.self) { return "subscript" }
+        return node.as(FunctionDeclSyntax.self)?.name.text
+            ?? node.as(VariableDeclSyntax.self)?.bindings.first?.pattern.trimmedDescription
     }
 }
